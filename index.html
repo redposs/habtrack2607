@@ -160,6 +160,12 @@
   .msrow small{display:block;font-size:13px;line-height:18px;font-weight:var(--weight-normal);color:var(--ink-muted);}
   .msrow .diffbar{position:relative;height:26px;} .msrow .diffbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:oklch(80% .03 255);}
   .msrow .diffbar i{position:absolute;top:4px;height:18px;border-radius:5px;}
+  .mshead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .msdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;}
+  .msdot.with{background:oklch(76% .15 82);} .msdot.without{background:oklch(72% .02 255);}
+  .msrow .dots{position:relative;height:26px;margin:0 7px;} .msrow .dots i{position:absolute;top:11px;height:4px;border-radius:2px;background:var(--panel-2);}
+  .msrow .dots .msdot{top:6px;width:14px;height:14px;margin:0 0 0 -7px;border-radius:50%;}
+  .msrow .dots .msdot.with{background:oklch(76% .15 82);} .msrow .dots .msdot.without{background:oklch(72% .02 255);}
   .msrow .diff{text-align:right;} .msrow .diff.pos{color:var(--score-3);} .msrow .diff.neg{color:var(--score-neg-text);}
   .msrow .detail{grid-column:1/-1;font-size:14px;}
   .msrow.thin{grid-template-columns:1fr auto;cursor:default !important;}
@@ -1588,7 +1594,7 @@
   window.addEventListener('resize', ()=>{ if(activeTab==='rueckblick') renderRueckblick(); else if(activeTab==='muster') renderMuster(); });
 
   /* ---------- Muster screen ---------- */
-  const ms = { period:'all', anchor:new Date(), open:null };
+  const ms = { period:'all', anchor:new Date(), open:null, effectView:'diff' };
   const MIN_DAYS_PER_BAR = 3, MIN_DAYS_PER_HABIT = 5;
 
   function fmtPlain(v){ return String(round1(v)).replace('.',','); }
@@ -1662,14 +1668,21 @@
     const focused=document.activeElement&&document.activeElement.dataset.effect;
     const max=Math.max(1.5,...rows.map(r=>Math.abs(r.diff||0)));
     const dayWord=n=>n+(n===1?' Tag':' Tage');
-    box.innerHTML='<h2>Habits und Happiness</h2><p>Happiness an Tagen mit dem Habit, verglichen mit Tagen ohne</p>'+(rows.length?rows.map(r=>{
+    const dots=ms.effectView==='means', means=rows.filter(r=>r.diff!==null).flatMap(r=>[r.withMean,r.withoutMean]);
+    const lo=means.length?Math.floor(Math.min(...means)):1, hi=means.length?Math.max(lo+1,Math.ceil(Math.max(...means))):10, at=v=>(v-lo)/(hi-lo)*100;
+    const toggle='<div class="segmented" role="group" aria-label="Darstellung">'+[['diff','Unterschied'],['means','Schnitt']].map(([k,t])=>'<button type="button" data-effect-view="'+k+'" aria-pressed="'+(ms.effectView===k)+'">'+t+'</button>').join('')+'</div>';
+    const intro=dots?'<span class="msdot with"></span>mit dem Habit &nbsp; <span class="msdot without"></span>ohne &nbsp; Skala '+lo+' bis '+hi:'Happiness an Tagen mit dem Habit, verglichen mit Tagen ohne';
+    box.innerHTML='<div class="mshead"><h2>Habits und Happiness</h2>'+toggle+'</div><p>'+intro+'</p>'+(rows.length?rows.map(r=>{
       const label='<span class="name">'+escapeHtml(r.name)+'<small>'+dayWord(r.count)+'</small></span>';
       if(r.diff===null) return '<div class="msrow thin">'+label+'<small>zu wenig Daten</small></div>';
       const v=round1(r.diff), cls=v>0?'pos':v<0?'neg':'', open=ms.open===r.key;
       const width=Math.max(1,Math.abs(r.diff)/max*50).toFixed(1);
       return '<button type="button" class="msrow" data-effect="'+escapeHtml(r.key)+'" aria-expanded="'+open+'">'+label+
+        (dots?
+        '<span class="dots"><i style="left:0;right:0"></i><i style="left:'+at(Math.min(r.withMean,r.withoutMean)).toFixed(1)+'%;width:'+(at(Math.max(r.withMean,r.withoutMean))-at(Math.min(r.withMean,r.withoutMean))).toFixed(1)+'%;background:'+(r.diff<0?'var(--score-neg-1)':'oklch(88% .09 88)')+'"></i><i class="msdot without" style="left:'+at(r.withoutMean).toFixed(1)+'%"></i><i class="msdot with" style="left:'+at(r.withMean).toFixed(1)+'%"></i></span><span class="diff">'+fmtPlain(r.withMean)+'</span>'
+        :
         '<span class="diffbar"><i style="'+(r.diff<0?'right':'left')+':50%;width:'+width+'%;background:'+(r.diff<0?'var(--score-neg-2)':'var(--score-2)')+'"></i></span>'+
-        '<span class="diff '+cls+'">'+fmtDecimal(r.diff)+'</span>'+
+        '<span class="diff '+cls+'">'+fmtDecimal(r.diff)+'</span>')+
         (open?'<small class="detail">Mit '+fmtPlain(r.withMean)+' an '+dayWord(r.count).replace(/Tage$/,'Tagen')+', ohne '+fmtPlain(r.withoutMean)+' an '+dayWord(r.withoutCount).replace(/Tage$/,'Tagen')+'</small>':'')+'</button>';
     }).join('')+'<p>Das zeigt, was zusammen auftritt, nicht was die Ursache ist.</p>':'<p class="emptytext">Noch keine Habits.</p>');
     if(focused){ const el=[...box.querySelectorAll('[data-effect]')].find(b=>b.dataset.effect===focused); if(el) el.focus({preventScroll:true}); }
@@ -1697,9 +1710,10 @@
   document.getElementById('screen-muster').addEventListener('click', e=>{
     const btn=e.target.closest('button');
     if(!btn) return;
-    const {period,step,effect}=btn.dataset;
+    const {period,step,effect,effectView}=btn.dataset;
     if(period){ ms.period=period; ms.anchor=new Date(); }
     else if(step) ms.anchor=stepAnchor('year',ms.anchor,Number(step));
+    else if(effectView) ms.effectView=effectView;
     else if(effect) ms.open=ms.open===effect?null:effect;
     else return;
     renderMuster();
