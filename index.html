@@ -64,11 +64,11 @@
   .accountbtn{position:fixed;top:calc(env(safe-area-inset-top) + 16px);right:16px;z-index:30;background:var(--color-surface);border:var(--border-hairline);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:var(--color-text-muted);cursor:pointer;box-shadow:var(--shadow-low);}
 
   /* ---------- Seite Heute ---------- */
-  body[data-tab=heute],body[data-tab=rueckblick]{background:#fff;}
-  body[data-tab=heute] .accountbtn,body[data-tab=rueckblick] .accountbtn{visibility:hidden;}
-  #screen-heute,#screen-rueckblick{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
-  #screen-heute button,#screen-rueckblick button{font-family:inherit;color:inherit;cursor:pointer;}
-  #screen-heute button:focus-visible,#screen-rueckblick button:focus-visible,.dayhead input:focus-visible + i{outline:2px solid var(--color-primary);outline-offset:2px;}
+  body[data-tab=heute],body[data-tab=rueckblick],body[data-tab=muster]{background:#fff;}
+  body[data-tab=heute] .accountbtn,body[data-tab=rueckblick] .accountbtn,body[data-tab=muster] .accountbtn{visibility:hidden;}
+  #screen-heute,#screen-rueckblick,#screen-muster{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
+  #screen-heute button,#screen-rueckblick button,#screen-muster button{font-family:inherit;color:inherit;cursor:pointer;}
+  #screen-heute button:focus-visible,#screen-rueckblick button:focus-visible,#screen-muster button:focus-visible,.dayhead input:focus-visible + i{outline:2px solid var(--color-primary);outline-offset:2px;}
   .dayhead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-2);padding:0 4px;}
   .dayhead h1{margin:0;font-size:28px;line-height:1.1;font-weight:var(--weight-semibold);letter-spacing:-.6px;}
   .dayline{display:flex;align-items:center;gap:4px;margin-bottom:-10px;}
@@ -145,6 +145,30 @@
   .rbchart text{font-size:12px;fill:var(--ink-muted);}
   .rbchart text:not(.callouttext){paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-opacity:.8;}
   .rbchart h3{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
+
+  /* ---------- Seite Muster ---------- */
+  .mspanel{padding:12px 16px;}
+  .mspanel h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
+  .mspanel h3{margin:10px 0 2px;font-size:14px;font-weight:var(--weight-semibold);}
+  .mspanel p{margin:1px 0 0;font-size:13px;line-height:18px;color:var(--ink-muted);}
+  .mspanel p.lead{margin-top:4px;font-size:var(--text-base);line-height:1.4;color:var(--ink);}
+  .mspanel svg{display:block;width:100%;}
+  .mspanel text{font-size:13px;fill:var(--ink-muted);} .mspanel text.val{font-weight:var(--weight-semibold);fill:var(--ink);}
+  .msrow{display:grid;grid-template-columns:minmax(0,112px) 1fr 38px;align-items:center;gap:8px;width:100%;min-height:52px;padding:7px 0;border:none;border-top:1px solid var(--hairline);background:none;text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
+  .msrow:first-of-type{border-top:none;}
+  .msrow .name{overflow-wrap:anywhere;hyphens:auto;line-height:1.25;}
+  .msrow small{display:block;font-size:13px;line-height:18px;font-weight:var(--weight-normal);color:var(--ink-muted);}
+  .msrow .diffbar{position:relative;height:26px;} .msrow .diffbar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:oklch(80% .03 255);}
+  .msrow .diffbar i{position:absolute;top:4px;height:18px;border-radius:5px;}
+  .mshead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .msdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;}
+  .msdot.with{background:oklch(76% .15 82);} .msdot.without{background:oklch(72% .02 255);}
+  .msrow .dots{position:relative;height:26px;margin:0 7px;} .msrow .dots i{position:absolute;top:11px;height:4px;border-radius:2px;background:var(--panel-2);}
+  .msrow .dots .msdot{top:6px;width:14px;height:14px;margin:0 0 0 -7px;border-radius:50%;}
+  .msrow .dots .msdot.with{background:oklch(76% .15 82);} .msrow .dots .msdot.without{background:oklch(72% .02 255);}
+  .msrow .diff{text-align:right;} .msrow .diff.pos{color:var(--score-3);} .msrow .diff.neg{color:var(--score-neg-text);}
+  .msrow .detail{grid-column:1/-1;font-size:14px;}
+  .msrow.thin{grid-template-columns:1fr auto;cursor:default !important;}
 
   .monthgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
   .monthgrid span{text-align:center;font-size:13px;line-height:18px;color:var(--ink-muted);}
@@ -426,6 +450,29 @@
     <section class="panel rbhabits" id="rbHabits" aria-label="Tag f&uuml;r Tag"></section>
   </div>
 
+  <!-- MUSTER -->
+  <div id="screen-muster" class="screen" style="display:none">
+    <header class="dayhead" style="align-items:center">
+      <h1>Muster</h1>
+      <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
+    </header>
+    <div class="segmented wide" role="group" aria-label="Zeitraum">
+      <button type="button" data-period="quarter">90 Tage</button>
+      <button type="button" data-period="year">Jahr</button>
+      <button type="button" data-period="all">Alles</button>
+    </div>
+    <div class="rbperiod">
+      <div><h2 id="msTitle"></h2><p id="msCoverage"></p></div>
+      <div style="display:flex" id="msArrows">
+        <button type="button" class="iconbtn" data-step="-1" aria-label="Jahr davor"><i class="ph ph-caret-left"></i></button>
+        <button type="button" class="iconbtn" data-step="1" id="msNext" aria-label="Jahr danach"><i class="ph ph-caret-right"></i></button>
+      </div>
+    </div>
+    <section class="panel mspanel" id="msWeekdays"></section>
+    <section class="panel mspanel" id="msHabits"></section>
+    <section class="panel mspanel" id="msScore"></section>
+  </div>
+
   <!-- AUSWERTUNG -->
   <div id="screen-auswertung" class="screen" style="display:none">
     <div class="wordmark">Auswertung</div>
@@ -581,6 +628,7 @@
 <nav class="bottomnav" id="bottomNav" style="display:none">
   <button id="tab-heute" class="navbtn active" onclick="setTab('heute')"><i class="ph ph-check-circle"></i> Heute</button>
   <button id="tab-rueckblick" class="navbtn" onclick="setTab('rueckblick')"><i class="ph ph-chart-line-up"></i> R&uuml;ckblick</button>
+  <button id="tab-muster" class="navbtn" onclick="setTab('muster')"><i class="ph ph-chart-bar"></i> Muster</button>
   <button id="tab-auswertung" class="navbtn" onclick="setTab('auswertung')"><i class="ph ph-chart-line"></i> Auswertung</button>
 </nav>
 
@@ -1060,12 +1108,13 @@
   function setTab(tab){ activeTab=tab; render(); }
   function render(){
     document.body.dataset.tab=activeTab;
-    ['heute','rueckblick','auswertung'].forEach(t=>{
+    ['heute','rueckblick','muster','auswertung'].forEach(t=>{
       document.getElementById('tab-'+t).classList.toggle('active', activeTab===t);
       document.getElementById('screen-'+t).style.display = activeTab===t ? '' : 'none';
     });
     if(activeTab==='heute') renderHeute();
     else if(activeTab==='rueckblick') renderRueckblick();
+    else if(activeTab==='muster') renderMuster();
     else renderAuswertung();
   }
 
@@ -1266,6 +1315,7 @@
     if(period==='week'){ const mon=addDays(anchor,-((anchor.getDay()+6)%7)); return [fmtDate(mon), fmtDate(addDays(mon,6))]; }
     if(period==='month') return [fmtDate(new Date(y,m,1)), fmtDate(new Date(y,m+1,0))];
     if(period==='year') return [y+'-01-01', y+'-12-31'];
+    if(period==='quarter') return [fmtDate(addDays(anchor,-89)), fmtDate(anchor)];
     const logged=[...Object.keys(state.entries).filter(hasEntries), ...Object.keys(state.happiness||{})].sort();
     const today=fmtDate(new Date());
     return [logged.length && logged[0]<today ? logged[0] : today, today];
@@ -1282,13 +1332,14 @@
     if(period==='week') return shortLabel(range[0])+' bis '+shortLabel(range[1])+(thisYear?'':String(anchor.getFullYear()));
     if(period==='month') return anchor.toLocaleDateString('de-DE',thisYear?{month:'long'}:{month:'long',year:'numeric'});
     if(period==='year') return String(anchor.getFullYear());
+    if(period==='quarter') return 'Letzte 90 Tage';
     return 'Seit '+parseDate(range[0]).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
   }
 
-  function periodData(period, anchor){
+  function periodData(period, anchor, filter){
     const range=periodRange(period,anchor), today=fmtDate(new Date());
     const all=getRangeDates(range[0],range[1]);
-    const dates=all.filter(d=>d<=today), filter=rbFilter();
+    const dates=all.filter(d=>d<=today);
     let sum=0;
     return {
       name:periodName(period,anchor,range), length:all.length, start:range[0], dates,
@@ -1336,8 +1387,8 @@
   }
 
   function renderRueckblick(){
-    const cur=periodData(rb.period,rb.anchor);
-    let prev=rb.period==='all' ? null : periodData(rb.period,stepAnchor(rb.period,rb.anchor,-1));
+    const cur=periodData(rb.period,rb.anchor,rbFilter());
+    let prev=rb.period==='all' ? null : periodData(rb.period,stepAnchor(rb.period,rb.anchor,-1),rbFilter());
     if(prev && rb.period==='week') prev.name='Woche davor';
     const versus=!prev?'':rb.period==='week'?'zur Vorwoche':'zu '+(rb.period==='month'?stepAnchor(rb.period,rb.anchor,-1).toLocaleDateString('de-DE',{month:'short'}):prev.name);
     document.querySelectorAll('#screen-rueckblick [data-period]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.period===rb.period));
@@ -1540,7 +1591,133 @@
     box.addEventListener('pointerup', ()=>{ if(drag&&!drag.moved&&drag.before===drag.start) select(null); drag=null; });
     box.addEventListener('pointercancel', ()=>{ if(drag) select(drag.before); drag=null; });
   })();
-  window.addEventListener('resize', ()=>{ if(activeTab==='rueckblick') renderRueckblick(); });
+  window.addEventListener('resize', ()=>{ if(activeTab==='rueckblick') renderRueckblick(); else if(activeTab==='muster') renderMuster(); });
+
+  /* ---------- Muster screen ---------- */
+  const ms = { period:'all', anchor:new Date(), open:null, effectView:'diff' };
+  const MIN_DAYS_PER_BAR = 3, MIN_DAYS_PER_HABIT = 5;
+
+  function fmtPlain(v){ return String(round1(v)).replace('.',','); }
+
+  function renderMuster(){
+    const data=periodData(ms.period, ms.period==='quarter'?new Date():ms.anchor, null);
+    document.querySelectorAll('#screen-muster [data-period]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.period===ms.period));
+    document.getElementById('msTitle').textContent=data.name;
+    document.getElementById('msCoverage').textContent=data.logged+' von '+data.dates.length+(data.dates.length===1?' Tag':' Tagen')+' eingetragen';
+    document.getElementById('msArrows').style.visibility=ms.period==='year'?'':'hidden';
+    document.getElementById('msNext').disabled=data.isCurrent;
+    renderMusterWeekdays(data);
+    renderMusterHabits(data);
+    renderMusterScore(data);
+  }
+
+  /* Balken mit Zahl. groups: [{label, sub, value|null}], Werte dürfen negativ sein. */
+  function valueBars(width, groups, plotHeight, minRange, fmt, colorOf, aria, weekend){
+    const vals=groups.map(g=>g.value).filter(v=>v!==null);
+    const up=Math.max(0,...vals), down=Math.max(0,...vals.map(v=>-v)), scale=plotHeight/Math.max(minRange,up+down);
+    const gap=6, w=(width-gap*(groups.length-1))/groups.length, zero=18+up*scale, bottom=zero+down*scale+(down?18:0);
+    let body='';
+    groups.forEach((g,i)=>{
+      const x=i*(w+gap), cx=(x+w/2).toFixed(1), v=g.value;
+      if(v===null) body+='<text class="val" x="'+cx+'" y="'+(zero-6)+'" text-anchor="middle">–</text>';
+      else {
+        const h=Math.max(2,Math.abs(v)*scale);
+        body+='<rect x="'+x.toFixed(1)+'" width="'+w.toFixed(1)+'" y="'+(v<0?zero:zero-h).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+Math.min(6,h/2).toFixed(1)+'" fill="'+colorOf(v,g)+'"/>'+
+          '<text class="val" x="'+cx+'" y="'+(v<0?zero+h+14:zero-h-5).toFixed(1)+'" text-anchor="middle">'+fmt(v)+'</text>';
+      }
+      if(weekend&&i>4) body+='<rect x="'+x.toFixed(1)+'" width="'+w.toFixed(1)+'" y="'+(bottom+4)+'" height="19" rx="6" fill="oklch(88% .015 255)"/>';
+      if(g.label) body+='<text x="'+cx+'" y="'+(bottom+18).toFixed(1)+'" text-anchor="middle">'+g.label+'</text>';
+      if(g.sub) body+='<text x="'+cx+'" y="'+(bottom+35).toFixed(1)+'" text-anchor="middle" style="font-size:12px">'+g.sub+'</text>';
+    });
+    const H=(bottom+(groups[0].sub?40:groups[0].label?25:2)).toFixed(0);
+    return '<svg role="img" aria-label="'+aria+'" height="'+H+'" viewBox="0 0 '+width+' '+H+'">'+body+'</svg>';
+  }
+
+  function renderMusterWeekdays(data){
+    const box=document.getElementById('msWeekdays'), W=Math.max(200,box.clientWidth-32);
+    const names=['Mo','Di','Mi','Do','Fr','Sa','So'];
+    const groupsOf=(values,labels)=>names.map((n,k)=>{
+      const v=values.filter((x,i)=>x!==null&&(parseDate(data.dates[i]).getDay()+6)%7===k);
+      return {label:labels?n:'', name:n, value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null};
+    });
+    const score=groupsOf(data.scores,false), happy=groupsOf(data.happiness,true);
+    const best=g=>Math.max(...g.map(x=>x.value===null?-Infinity:x.value));
+    const aria=(t,g,fmt)=>t+' je Wochentag: '+g.map(x=>x.name+' '+(x.value===null?'zu wenig Daten':fmt(x.value))).join(', ');
+    const bs=best(score), bh=best(happy);
+    const thin=[...score,...happy].some(g=>g.value===null);
+    box.innerHTML='<h2>Wochentage</h2><p>Schnitt pro eingetragenem Tag'+(thin?', Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen':'')+'</p><h3>Score</h3>'+
+      valueBars(W,score,56,1,fmtDecimal,v=>v===bs?'var(--score-3)':v<0?'var(--score-neg-2)':'var(--score-2)',aria('Score',score,fmtDecimal))+
+      '<h3>Happiness</h3>'+valueBars(W,happy,56,8,fmtPlain,v=>v===bh?'oklch(76% .15 82)':'oklch(88% .09 88)',aria('Happiness',happy,fmtPlain),true);
+  }
+
+  /* Vergleicht die Happiness an Tagen mit einer Option mit allen übrigen eingetragenen Tagen. */
+  function habitEffects(data){
+    const days=data.dates.map((d,i)=>({entry:state.entries[d],happy:data.happiness[i],logged:hasEntries(d)})).filter(x=>x.logged&&x.happy!==null);
+    const rows=[];
+    state.habits.forEach(h=>h.options.forEach(o=>{
+      const w=days.filter(x=>x.entry[h.id]===o.id).map(x=>x.happy), wo=days.filter(x=>x.entry[h.id]!==o.id).map(x=>x.happy);
+      const name=h.options.length===1?h.name:o.label.toLowerCase().includes(h.name.toLowerCase())?o.label:h.name+': '+o.label;
+      const enough=w.length>=MIN_DAYS_PER_HABIT&&wo.length>=MIN_DAYS_PER_HABIT;
+      rows.push({key:h.id+'|'+o.id, name, count:w.length, withMean:meanOf(w), withoutMean:meanOf(wo), withoutCount:wo.length, diff:enough?meanOf(w)-meanOf(wo):null});
+    }));
+    return rows.sort((a,b)=>(b.diff===null?-Infinity:b.diff)-(a.diff===null?-Infinity:a.diff)||b.count-a.count);
+  }
+
+  function renderMusterHabits(data){
+    const box=document.getElementById('msHabits'), rows=habitEffects(data);
+    const focused=document.activeElement&&document.activeElement.dataset.effect;
+    const max=Math.max(1.5,...rows.map(r=>Math.abs(r.diff||0)));
+    const dayWord=n=>n+(n===1?' Tag':' Tage');
+    const dots=ms.effectView==='means', means=rows.filter(r=>r.diff!==null).flatMap(r=>[r.withMean,r.withoutMean]);
+    const lo=means.length?Math.floor(Math.min(...means)):1, hi=means.length?Math.max(lo+1,Math.ceil(Math.max(...means))):10, at=v=>(v-lo)/(hi-lo)*100;
+    const toggle='<div class="segmented" role="group" aria-label="Darstellung">'+[['diff','Unterschied'],['means','Schnitt']].map(([k,t])=>'<button type="button" data-effect-view="'+k+'" aria-pressed="'+(ms.effectView===k)+'">'+t+'</button>').join('')+'</div>';
+    const intro=dots?'<span class="msdot with"></span>mit dem Habit &nbsp; <span class="msdot without"></span>ohne &nbsp; Skala '+lo+' bis '+hi:'Happiness an Tagen mit dem Habit, verglichen mit Tagen ohne';
+    box.innerHTML='<div class="mshead"><h2>Habits und Happiness</h2>'+toggle+'</div><p>'+intro+'</p>'+(rows.length?rows.map(r=>{
+      const label='<span class="name">'+escapeHtml(r.name)+'<small>'+dayWord(r.count)+'</small></span>';
+      if(r.diff===null) return '<div class="msrow thin">'+label+'<small>zu wenig Daten</small></div>';
+      const v=round1(r.diff), cls=v>0?'pos':v<0?'neg':'', open=ms.open===r.key;
+      const width=Math.max(1,Math.abs(r.diff)/max*50).toFixed(1);
+      return '<button type="button" class="msrow" data-effect="'+escapeHtml(r.key)+'" aria-expanded="'+open+'">'+label+
+        (dots?
+        '<span class="dots"><i style="left:0;right:0"></i><i style="left:'+at(Math.min(r.withMean,r.withoutMean)).toFixed(1)+'%;width:'+(at(Math.max(r.withMean,r.withoutMean))-at(Math.min(r.withMean,r.withoutMean))).toFixed(1)+'%;background:'+(r.diff<0?'var(--score-neg-1)':'oklch(88% .09 88)')+'"></i><i class="msdot without" style="left:'+at(r.withoutMean).toFixed(1)+'%"></i><i class="msdot with" style="left:'+at(r.withMean).toFixed(1)+'%"></i></span><span class="diff">'+fmtPlain(r.withMean)+'</span>'
+        :
+        '<span class="diffbar"><i style="'+(r.diff<0?'right':'left')+':50%;width:'+width+'%;background:'+(r.diff<0?'var(--score-neg-2)':'var(--score-2)')+'"></i></span>'+
+        '<span class="diff '+cls+'">'+fmtDecimal(r.diff)+'</span>')+
+        (open?'<small class="detail">Mit '+fmtPlain(r.withMean)+' an '+dayWord(r.count).replace(/Tage$/,'Tagen')+', ohne '+fmtPlain(r.withoutMean)+' an '+dayWord(r.withoutCount).replace(/Tage$/,'Tagen')+'</small>':'')+'</button>';
+    }).join('')+'<p>Das zeigt, was zusammen auftritt, nicht was die Ursache ist.</p>':'<p class="emptytext">Noch keine Habits.</p>');
+    if(focused){ const el=[...box.querySelectorAll('[data-effect]')].find(b=>b.dataset.effect===focused); if(el) el.focus({preventScroll:true}); }
+  }
+
+  function renderMusterScore(data){
+    const box=document.getElementById('msScore'), W=Math.max(200,box.clientWidth-32);
+    const pairs=data.scores.map((s,i)=>[s,data.happiness[i]]).filter(p=>p[0]!==null&&p[1]!==null);
+    const title='<h2>Score und Happiness</h2>';
+    if(pairs.length<MIN_DAYS_PER_HABIT){ box.innerHTML=title+'<p>Zu wenig Daten. Hier erscheint etwas ab '+MIN_DAYS_PER_HABIT+' Tagen mit Score und Happiness.</p>'; return; }
+    const r=pearsonCorrelation(pairs.map(p=>p[0]),pairs.map(p=>p[1])), a=Math.abs(r||0);
+    const lead=a<.2?'Kein klarer Zusammenhang zwischen Score und Happiness.':'Je höher der Score, desto '+(r>0?'höher':'niedriger')+' die Happiness.';
+    const strength=a<.2?'':(a<.4?'Schwacher':a<.6?'Mittlerer':a<.8?'Starker':'Sehr starker')+' Zusammenhang';
+    const lo=Math.min(...pairs.map(p=>Math.round(p[0]))), hi=Math.max(...pairs.map(p=>Math.round(p[0])));
+    const size=Math.ceil((hi-lo+1)/8), groups=[];
+    for(let from=size===1?lo:Math.floor(lo/size)*size; from<=hi; from+=size){
+      const v=pairs.filter(p=>{ const s=Math.round(p[0]); return s>=from&&s<from+size; }).map(p=>p[1]);
+      groups.push({label:fmtDecimal(from)+(size>1?'…':''), sub:v.length+' T.', value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null, count:v.length});
+    }
+    const color=v=>'oklch('+(94-(v-1)*2.1).toFixed(1)+'% '+(.05+(v-1)*.012).toFixed(3)+' 86)';
+    box.innerHTML=title+'<p class="lead">'+lead+'</p><p>'+(r===null?'':(strength?strength+' (r = ':'r = ')+fmtDecimal(r).replace('+','')+(strength?')':'')+', ')+pairs.length+' Tage</p>'+
+      '<h3>Happiness je Score</h3>'+valueBars(W,groups,86,8,fmtPlain,color,'Mittlere Happiness je Score: '+groups.map(g=>g.label+' '+(g.value===null?'zu wenig Daten':fmtPlain(g.value))).join(', '));
+  }
+
+  document.getElementById('screen-muster').addEventListener('click', e=>{
+    const btn=e.target.closest('button');
+    if(!btn) return;
+    const {period,step,effect,effectView}=btn.dataset;
+    if(period){ ms.period=period; ms.anchor=new Date(); }
+    else if(step) ms.anchor=stepAnchor('year',ms.anchor,Number(step));
+    else if(effectView) ms.effectView=effectView;
+    else if(effect) ms.open=ms.open===effect?null:effect;
+    else return;
+    renderMuster();
+  });
 
   /* ---------- Auswertung screen ---------- */
   function setPeriod(p){
