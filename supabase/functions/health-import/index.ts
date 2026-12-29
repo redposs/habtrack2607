@@ -127,6 +127,19 @@ function nights(rows: string[][]): Map<string, Night> {
   return days;
 }
 
+// Nennt den Grund, wenn kein Schlaf herauskam. Sonst stünde da nur „0 Nächte“.
+function sleepProblem(fields: Record<string, string[]>, rows: string[][]): string {
+  if (!fields.schlaf) return "Das Feld „Schlaf“ fehlt im Kurzbefehl";
+  if (!rows.length) {
+    return fields.schlafstart?.length || fields.schlafende?.length
+      ? "Das Feld „Schlaf“ war leer, die Zeiten kamen aber an. Wähle dort bei der Variable Wert aus"
+      : "Die Suche nach Schlaf hat im Kurzbefehl nichts gefunden. Prüfe ihre Filter und ob der Kurzbefehl Schlaf lesen darf";
+  }
+  const timed = rows.filter(([, start, end]) => (time(end) ?? 0) > (time(start) ?? Infinity));
+  if (!timed.length) return `${rows.length} Einträge zum Schlaf, aber ohne lesbare Dauer. Prüfe Startdatum und Enddatum`;
+  return `${rows.length} Einträge zum Schlaf, aber nur „Im Bett“ oder „Wach“`;
+}
+
 type Row = { kind: string; id: string; day: string; data: Record<string, number | null> };
 function readBody(body: unknown): { rows: Row[]; note: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new InputError("Der Kurzbefehl hat kein JSON geschickt. Wähle bei „Haupttext anfordern“ JSON aus.");
@@ -156,7 +169,7 @@ function readBody(body: unknown): { rows: Row[]; note: string } {
     rows.push({ kind: "sleep", id: day, day, data: { seconds: n.seconds, deep: n.deep || null, light: n.light || null, rem: n.rem || null, pulse: beats.length >= 3 ? Math.round(mean(beats) * 10) / 10 : null } });
   }
   const count = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
-  return { rows, note: `Angekommen: Schritte für ${count(stepDays.size, "Tag", "Tage")}, Schlaf für ${count(sleep.size, "Nacht", "Nächte")}, Puls für ${count(pulseDays.size, "Tag", "Tage")}` };
+  return { rows, note: `Angekommen: Schritte für ${count(stepDays.size, "Tag", "Tage")}, Schlaf für ${count(sleep.size, "Nacht", "Nächte")}, Puls für ${count(pulseDays.size, "Tag", "Tage")}${sleep.size ? "" : ". " + sleepProblem(fields, sleepRows)}` };
 }
 
 async function save(user: string, rows: Row[]) {
