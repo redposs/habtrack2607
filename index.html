@@ -69,31 +69,46 @@
   #screen-heute{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
   #screen-heute button{font-family:inherit;color:inherit;cursor:pointer;}
   #screen-heute button:focus-visible,.dayhead input:focus-visible + i{outline:2px solid var(--color-primary);outline-offset:2px;}
-  .dayhead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding-left:4px;}
+  .dayhead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-2);padding:0 4px;}
   .dayhead h1{margin:0;font-size:28px;line-height:1.1;font-weight:var(--weight-semibold);letter-spacing:-.6px;}
-  .dayhead p{margin:3px 0 0;font-size:var(--text-base);color:var(--ink-muted);}
-  .dayhead-actions{display:flex;align-items:center;margin-right:-8px;}
-  .iconbtn{position:relative;width:44px;height:44px;padding:0;border:none;border-radius:var(--radius-lg);background:none;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink-muted) !important;}
-  .iconbtn:disabled{opacity:.3;cursor:default !important;}
-  .iconbtn input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:none;}
-  .iconbtn input[type=date] + i{border-radius:6px;pointer-events:none;}
+  .dayline{display:flex;align-items:center;gap:4px;margin-bottom:-10px;}
+  .datebtn{position:relative;height:44px;display:flex;align-items:center;gap:5px;font-size:var(--text-base);color:var(--ink-muted);white-space:nowrap;}
+  .datebtn .ph{font-size:14px;}
+  .datebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:none;}
+  .datebtn input:focus-visible ~ span{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:4px;}
   .textbtn{height:44px;padding:0 10px;border:none;background:none;font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--color-primary) !important;}
+  .dayscore{display:flex;align-items:baseline;gap:8px;font-size:var(--text-base);color:var(--ink-muted);}
   .panel{background:var(--panel);border-radius:var(--radius-xl);padding:14px;}
   .panelhead{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:var(--weight-semibold);}
-  .scorepanel{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:12px 16px;}
-  .scorepanel h2,.panelhead h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
-  .scorepanel p{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--ink-muted);}
-  .scorebig{font-size:52px;line-height:1;font-weight:var(--weight-semibold);letter-spacing:-1.5px;white-space:nowrap;}
+  .panelhead h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
+  .scorebig{color:var(--ink);font-size:46px;line-height:.95;font-weight:var(--weight-semibold);letter-spacing:-1.5px;white-space:nowrap;}
   .scorebig.pos{color:var(--score-3);} .scorebig.neg{color:var(--score-neg-text);}
-  .weekpanel{padding:6px 14px 12px;}
-  .weekpanel .panelhead{margin-right:-10px;}
+  .trendpanel{padding-top:12px;}
+  .trendpanel .panelhead{margin-bottom:10px;gap:var(--space-2);}
+  .trendkey{display:flex;align-items:center;gap:6px;min-height:18px;margin-top:2px;font-size:13px;line-height:18px;font-weight:var(--weight-normal);color:var(--ink-muted);}
+  .trendkey .dash{width:18px;border-top:2px dashed var(--ink);}
+  .trendkey .scale{display:flex;gap:2px;}
+  .trendkey .scale i{width:11px;height:11px;border-radius:3px;}
+  .segmented{flex:none;display:flex;background:var(--panel-2);border-radius:var(--radius-lg);padding:3px;}
+  .segmented button{height:38px;padding:0 13px;border:none;border-radius:9px;background:none;font-size:14px;font-weight:var(--weight-semibold);color:var(--ink-muted) !important;}
+  .segmented button[aria-pressed=true]{background:#fff;color:var(--ink) !important;}
+  @media (max-width:359px){ .segmented button{padding:0 9px;} .dayscore{font-size:0;} }
+  .avgline{position:absolute;left:-3px;right:-3px;height:0;border-top:2px dashed var(--ink);pointer-events:none;}
+  .monthgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
+  .monthgrid span{text-align:center;font-size:13px;line-height:18px;color:var(--ink-muted);}
+  .monthday{height:38px;padding:0;border:none;border-radius:9px;background:none;font-size:14px;font-weight:var(--weight-semibold);}
+  .monthday.none{box-shadow:inset 0 0 0 1px var(--panel-2);color:var(--ink-muted) !important;}
+  .monthday:disabled{box-shadow:none;cursor:default !important;color:var(--ink-muted) !important;font-weight:var(--weight-normal);}
+  .shade-p3{background:var(--score-3);} .shade-p2{background:var(--score-2);} .shade-p1{background:var(--score-1);} .shade-zero{background:var(--panel-2);} .shade-n1{background:var(--score-neg-1);} .shade-n2{background:var(--score-neg-2);}
+  .monthday.shade-p3{color:#fff !important;}
+  .monthday.selected{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink);}
   .weekbars{display:flex;gap:6px;}
   .daybar{flex:1;min-width:0;padding:0;border:none;background:none;display:flex;flex-direction:column;align-items:stretch;font-size:13px;line-height:18px;text-align:center;color:var(--ink-muted) !important;}
   .daybar b{font-weight:var(--weight-semibold);color:var(--ink);}
   .daybar .track{position:relative;height:76px;margin:4px 0 6px;}
   .daybar .bar{position:absolute;left:0;right:0;border-radius:6px;background:var(--score-2);}
   .daybar.neg .bar{background:var(--score-neg-2);}
-  .daybar.zero .bar{background:var(--ink-muted);opacity:.45;border-radius:2px;}
+  .daybar.zero .bar{background:var(--ink-muted);opacity:.3;border-radius:2px;}
   .daybar.none .bar{background:none;border-top:2px dashed var(--score-1);border-radius:0;}
   .daybar.selected.pos .bar{background:var(--score-3);}
   .daybar .day{border-radius:var(--radius-md);padding:4px 0;line-height:16px;}
@@ -117,7 +132,9 @@
   .optbtn small{font-size:13px;font-weight:var(--weight-medium);color:var(--ink-muted);}
   .optbtn.selected{color:#fff !important;background:var(--score-3);} .optbtn.selected.neg{background:var(--score-neg-text);} .optbtn.selected.zero{background:var(--ink-muted);}
   .optbtn.selected small{color:inherit;}
-  .habitedit{align-self:center;display:inline-flex;align-items:center;gap:8px;}
+  .pagelinks{display:flex;justify-content:center;gap:var(--space-2);}
+  .pagelinks .textbtn{display:inline-flex;align-items:center;gap:8px;}
+  .pagelinks .ph{font-size:20px;}
 
   .habitcat{font-size:var(--text-xs);letter-spacing:.5px;text-transform:uppercase;color:var(--color-pending-fg);background:var(--color-pending-bg);padding:2px 10px;border-radius:var(--radius-pill);white-space:nowrap;font-weight:var(--weight-medium);}
 
@@ -291,35 +308,26 @@
     <header class="dayhead">
       <div>
         <h1 id="dayName"></h1>
-        <p id="dayDate"></p>
-      </div>
-      <div class="dayhead-actions">
-        <button class="textbtn" id="todayBtn" onclick="goToday()">Heute</button>
-        <div class="iconbtn">
-          <input type="date" id="datePicker" onchange="jumpToDate(this.value)" aria-label="Datum ausw&auml;hlen">
-          <i class="ph ph-calendar-blank"></i>
+        <div class="dayline">
+          <div class="datebtn">
+            <input type="date" id="datePicker" onchange="jumpToDate(this.value)" aria-label="Datum ausw&auml;hlen">
+            <span id="dayDate"></span><i class="ph ph-caret-down"></i>
+          </div>
+          <button class="textbtn" id="todayBtn" onclick="goToday()">Heute</button>
         </div>
-        <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
       </div>
+      <div class="dayscore">Score <span class="scorebig" id="scoreNum"></span></div>
     </header>
 
-    <section class="panel scorepanel">
-      <div>
-        <h2>Tagesscore</h2>
-        <p id="scoreContext"></p>
-      </div>
-      <div class="scorebig" id="scoreNum"></div>
-    </section>
-
-    <section class="panel weekpanel">
+    <section class="panel trendpanel">
       <div class="panelhead">
-        <h2 id="weekTitle"></h2>
-        <div style="display:flex">
-          <button class="iconbtn" onclick="moveWeek(-1)" aria-label="7 Tage zur&uuml;ck"><i class="ph ph-caret-left"></i></button>
-          <button class="iconbtn" id="weekNextBtn" onclick="moveWeek(1)" aria-label="7 Tage vor"><i class="ph ph-caret-right"></i></button>
+        <div><h2 id="trendTitle"></h2><div class="trendkey" id="trendKey"></div></div>
+        <div class="segmented" role="group" aria-label="Ansicht">
+          <button type="button" data-key="view-week" data-view="week">Woche</button>
+          <button type="button" data-key="view-month" data-view="month">Monat</button>
         </div>
       </div>
-      <div class="weekbars" id="weekBars"></div>
+      <div id="trendBody"></div>
     </section>
 
     <section class="panel" style="padding-bottom:10px">
@@ -329,7 +337,10 @@
 
     <section class="panel habitpanel" id="habitList" aria-label="Habits"></section>
 
-    <button class="textbtn habitedit" onclick="openHabitManager()"><i class="ph ph-sliders-horizontal" style="font-size:20px"></i> Habits bearbeiten</button>
+    <div class="pagelinks">
+      <button class="textbtn" onclick="openHabitManager()"><i class="ph ph-sliders-horizontal"></i>Habits bearbeiten</button>
+      <button class="textbtn" onclick="openAccountOverlay()"><i class="ph ph-user-circle"></i>Konto</button>
+    </div>
   </div>
 
   <!-- AUSWERTUNG -->
@@ -956,7 +967,6 @@
   /* ---------- Heute screen ---------- */
   function prevDay(){ currentDate=addDays(currentDate,-1); renderHeute(); }
   function nextDay(){ currentDate=addDays(currentDate,1); renderHeute(); }
-  function moveWeek(dir){ currentDate=addDays(currentDate,dir*7); renderHeute(); }
   function goToday(){ currentDate=new Date(); renderHeute(); }
   function jumpToDate(v){ if(v){ currentDate=parseDate(v); renderHeute(); } }
   function goToDate(d){ currentDate=parseDate(d); activeTab='heute'; render(); window.scrollTo(0,0); }
@@ -975,6 +985,7 @@
   }
 
   const MIN_DAYS_FOR_AVERAGE = 5;
+  let trendView = 'week';
 
   function fmtDecimal(n){ return fmtScore(round1(n)).replace('-','−').replace('.',','); }
 
@@ -1004,7 +1015,7 @@
   function renderDayHead(dateStr){
     const isToday=dateStr===fmtDate(new Date());
     document.getElementById('dayName').textContent=currentDate.toLocaleDateString('de-DE',{weekday:'long'});
-    document.getElementById('dayDate').textContent=currentDate.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('dayDate').textContent=currentDate.toLocaleDateString('de-DE',currentDate.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'long'}:{day:'numeric',month:'short',year:'numeric'});
     document.getElementById('datePicker').value=dateStr;
     document.getElementById('todayBtn').style.display=isToday?'none':'';
   }
@@ -1015,30 +1026,53 @@
     const num=document.getElementById('scoreNum');
     num.textContent=tracked?fmtDecimal(score):'–';
     num.className='scorebig '+(tracked?signClass(score):'');
+  }
+
+  /* Schnitt pro eingetragenem Tag aus den 30 Tagen vor dem gewählten Tag */
+  function averageBefore(){
     const start=fmtDate(addDays(currentDate,-30)), end=fmtDate(addDays(currentDate,-1));
-    const count=getRangeDates(start,end).filter(hasEntries).length;
-    document.getElementById('scoreContext').textContent = count>=MIN_DAYS_FOR_AVERAGE
-      ? 'Schnitt der 30 Tage davor: '+fmtDecimal(average(start,end,null))
-      : 'Dein Schnitt erscheint ab '+MIN_DAYS_FOR_AVERAGE+' eingetragenen Tagen.';
+    return getRangeDates(start,end).filter(hasEntries).length>=MIN_DAYS_FOR_AVERAGE ? average(start,end,null) : null;
+  }
+
+  function dayAriaLabel(d){
+    return parseDate(d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', '+(hasEntries(d)?'Score '+fmtDecimal(dayScore(d,null)):'kein Eintrag');
+  }
+
+  function renderTrend(dateStr, block){
+    document.querySelectorAll('#screen-heute [data-view]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===trendView));
+    if(trendView==='month') renderMonthGrid(dateStr);
+    else renderWeekBars(dateStr, block);
   }
 
   function renderWeekBars(dateStr, block){
-    const first=block.dates[0], last=block.dates[6];
-    document.getElementById('weekTitle').textContent = block.blocksBack===0 ? 'Letzte 7 Tage' : shortLabel(first)+' bis '+shortLabel(last);
-    document.getElementById('weekNextBtn').disabled = block.blocksBack<=0;
+    const avg=averageBefore();
+    document.getElementById('trendTitle').textContent = block.blocksBack===0 ? 'Letzte 7 Tage' : shortLabel(block.dates[0])+' bis '+shortLabel(block.dates[6]);
+    document.getElementById('trendKey').innerHTML = avg===null ? '' : '<span class="dash"></span>Ø 30 Tage '+fmtDecimal(avg);
     const scores=block.dates.map(d=>hasEntries(d)?dayScore(d,null):null);
-    const maxPos=Math.max(0,...scores), maxNeg=Math.max(0,...scores.map(v=>-v));
+    const maxPos=Math.max(0,avg||0,...scores), maxNeg=Math.max(0,-(avg||0),...scores.map(v=>-v));
     const range=Math.max(3,maxPos+maxNeg);
     const zeroLine=100*maxNeg/range;
-    document.getElementById('weekBars').innerHTML=block.dates.map((d,i)=>{
+    const avgLine=avg===null?'':'<span class="avgline" style="bottom:calc('+(zeroLine+100*avg/range)+'% - 1px)"></span>';
+    document.getElementById('trendBody').innerHTML='<div class="weekbars">'+block.dates.map((d,i)=>{
       const v=scores[i], size=100*Math.abs(v)/range;
       const cls=v===null?'none':signClass(v);
       const pos=v>0?'bottom:'+zeroLine+'%;height:'+size+'%':(v<0?'bottom:'+(zeroLine-size)+'%;height:'+size+'%':'bottom:'+zeroLine+'%;height:3px');
-      const label=parseDate(d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+', '+(v===null?'kein Eintrag':'Score '+fmtDecimal(v));
-      return '<button type="button" class="daybar '+cls+(d===dateStr?' selected':'')+'" data-key="day-'+d+'" data-date="'+d+'" aria-label="'+label+'" aria-pressed="'+(d===dateStr)+'">'+
-        '<b>'+(v===null?'–':fmtDecimal(v))+'</b><span class="track"><span class="bar" style="'+pos+'"></span></span>'+
+      return '<button type="button" class="daybar '+cls+(d===dateStr?' selected':'')+'" data-key="day-'+d+'" data-date="'+d+'" aria-label="'+dayAriaLabel(d)+'" aria-pressed="'+(d===dateStr)+'">'+
+        '<b>'+(v===null?'–':fmtDecimal(v))+'</b><span class="track"><span class="bar" style="'+pos+'"></span>'+avgLine+'</span>'+
         '<span class="day">'+parseDate(d).toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')+'</span></button>';
-    }).join('');
+    }).join('')+'</div>';
+  }
+
+  function scoreShade(v){ return v>=3?'p3':v>=2?'p2':v>0?'p1':v===0?'zero':v>-2?'n1':'n2'; }
+
+  function renderMonthGrid(dateStr){
+    const y=currentDate.getFullYear(), m=currentDate.getMonth(), today=fmtDate(new Date());
+    document.getElementById('trendTitle').textContent=currentDate.toLocaleDateString('de-DE',y===new Date().getFullYear()?{month:'long'}:{month:'short',year:'numeric'});
+    document.getElementById('trendKey').innerHTML='−2<span class="scale">'+['n2','n1','zero','p1','p2','p3'].map(c=>'<i class="shade-'+c+'"></i>').join('')+'</span>+3';
+    const dates=getRangeDates(fmtDate(new Date(y,m,1)), fmtDate(new Date(y,m+1,0)));
+    const offset=(new Date(y,m,1).getDay()+6)%7;
+    document.getElementById('trendBody').innerHTML='<div class="monthgrid">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>'<span>'+w+'</span>').join('')+
+      dates.map((d,i)=>'<button type="button" class="monthday '+(hasEntries(d)?'shade-'+scoreShade(dayScore(d,null)):'none')+(d===dateStr?' selected':'')+'"'+(i===0?' style="grid-column-start:'+(offset+1)+'"':'')+(d>today?' disabled':'')+' data-key="day-'+d+'" data-date="'+d+'" aria-label="'+dayAriaLabel(d)+'" aria-pressed="'+(d===dateStr)+'">'+(i+1)+'</button>').join('')+'</div>';
   }
 
   function renderHappinessSteps(dateStr){
@@ -1077,7 +1111,7 @@
     const focusKey=document.activeElement && document.activeElement.dataset.key;
     renderDayHead(dateStr);
     renderDayScore(dateStr);
-    renderWeekBars(dateStr, block);
+    renderTrend(dateStr, block);
     renderHappinessSteps(dateStr);
     renderHabitRows(dateStr, block);
     if(focusKey){
@@ -1089,7 +1123,8 @@
   document.getElementById('screen-heute').addEventListener('click', e=>{
     const btn=e.target.closest('button[data-key]');
     if(!btn) return;
-    if(btn.dataset.date) jumpToDate(btn.dataset.date);
+    if(btn.dataset.view){ trendView=btn.dataset.view; renderHeute(); }
+    else if(btn.dataset.date) jumpToDate(btn.dataset.date);
     else if(btn.dataset.happiness) setHappiness(fmtDate(currentDate), Number(btn.dataset.happiness));
     else toggleOption(btn.dataset.habit, btn.dataset.option);
   });
