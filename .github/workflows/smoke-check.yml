@@ -1,0 +1,36 @@
+name: Smoke check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate app entry point
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "<!DOCTYPE html",
+              'id="authScreen"',
+              'id="appRoot"',
+              "supabase",
+              "handleSignIn",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit(f"index.html is missing expected markers: {missing}")
+
+          forbidden = ["service_role", "sb_secret_"]
+          leaked = [item for item in forbidden if item in html]
+          if leaked:
+              raise SystemExit(f"possible server secret in frontend: {leaked}")
+
+          print("Static smoke check passed.")
+          PY
