@@ -223,6 +223,19 @@
   .rbmedia .ph{color:var(--ink-muted);}
   .medianav .textbtn{margin-left:auto;font-size:14px;}
   .mediatiles .rbtile b{font-size:28px;}
+  /* ---------- Seite Gesundheit ---------- */
+  #screen-gesundheit{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
+  #screen-gesundheit button{font-family:inherit;cursor:pointer;} #screen-gesundheit .rbtile{color:inherit;}
+  #screen-gesundheit button:focus-visible{outline:2px solid var(--score-3);outline-offset:2px;}
+  #healthBody{display:contents;}
+  .healthtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .healthtiles .rbtile{display:flex;flex-direction:column;} .healthtiles .rbtile b{font-size:30px;}
+  .healthtiles .rbtile b span{margin-left:4px;font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:0;}
+  .healthlist{padding:12px 16px 4px;} .healthlist .row{font-size:var(--text-base);} .healthlist .row .value{white-space:nowrap;}
+  .healthlist .row:first-of-type{border-top:none;}
+  .healthnote{display:flex;align-items:center;gap:8px;margin:0 4px;font-size:14px;line-height:1.4;color:var(--ink-muted);} .healthnote span{flex:1;}
+  .healthnote .textbtn{padding:0;font-size:14px;}
+  .steps{margin:0;padding-left:20px;font-size:var(--text-base);line-height:1.5;} .steps li{margin:4px 0;} .steps a{color:var(--score-3);font-weight:var(--weight-semibold);}
   .statbar{display:grid;grid-template-columns:minmax(0,112px) 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:var(--text-base);line-height:1.25;font-weight:var(--weight-semibold);}
   .statbar .name{overflow-wrap:anywhere;hyphens:auto;}
   .statbar .track{display:flex;align-items:center;gap:6px;font-size:13px;}
@@ -292,6 +305,8 @@
   .navbar{display:flex;gap:4px;width:100%;max-width:448px;padding:5px;border-radius:24px;background:var(--pill);box-shadow:0 0 0 1px var(--hairline),0 6px 20px oklch(30% .02 255 / .1);pointer-events:auto;}
   .navbtn{flex:1;height:54px;padding:0;border:none;border-radius:19px;background:none;font-family:var(--font-sans);font-size:13px;font-weight:var(--weight-medium);color:var(--ink-muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
   .navbtn .ph{font-size:23px;}
+  @media (max-width:429px){ .navbar{gap:0;} .navbtn{font-size:12px;} }
+  @media (max-width:359px){ .navbtn{font-size:11px;} }
   .navbtn.active{background:var(--accent-soft);color:var(--score-3);font-weight:var(--weight-semibold);}
 
   /* ---------- Anmeldung ---------- */
@@ -486,6 +501,15 @@
     <div id="mediaLists" style="display:contents"></div>
   </div>
 
+  <!-- GESUNDHEIT -->
+  <div id="screen-gesundheit" class="screen" style="display:none">
+    <header class="dayhead" style="align-items:center">
+      <h1 style="font-size:24px">Gesundheit und Aktivit&auml;t</h1>
+      <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
+    </header>
+    <div id="healthBody"></div>
+  </div>
+
 </div>
 
 <nav class="bottomnav" id="bottomNav" style="display:none" aria-label="Seiten"><div class="navbar">
@@ -493,7 +517,13 @@
   <button id="tab-rueckblick" class="navbtn" onclick="setTab('rueckblick')"><i class="ph ph-chart-line-up"></i> R&uuml;ckblick</button>
   <button id="tab-muster" class="navbtn" onclick="setTab('muster')"><i class="ph ph-chart-bar"></i> Muster</button>
   <button id="tab-medien" class="navbtn" onclick="setTab('medien')"><i class="ph ph-books"></i> Medien</button>
+  <button id="tab-gesundheit" class="navbtn" onclick="setTab('gesundheit')"><i class="ph ph-heartbeat"></i> Gesundheit</button>
 </div></nav>
+
+<!-- Garmin Overlay -->
+<div id="garminOverlay" class="overlay">
+  <div class="overlaycard" role="dialog" aria-modal="true" id="garminCard"></div>
+</div>
 
 <!-- Konto Overlay -->
 <div id="accountOverlay" class="overlay">
@@ -510,7 +540,7 @@
       <button class="row" onclick="exportCSV()"><i class="ph ph-table"></i><span class="grow">Als Tabelle exportieren<small>CSV mit allen Eintr&auml;gen und Happiness</small></span><i class="ph ph-download-simple end"></i></button>
       <button class="row" onclick="exportMediaCSV()"><i class="ph ph-books"></i><span class="grow">B&uuml;cher und Filme exportieren<small>CSV mit Daten und Bewertungen</small></span><i class="ph ph-download-simple end"></i></button>
       <button class="row" onclick="exportJSON()"><i class="ph ph-database"></i><span class="grow">Backup herunterladen<small>JSON mit allen Daten</small></span><i class="ph ph-download-simple end"></i></button>
-      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt Habits, Eintr&auml;ge und Medien endg&uuml;ltig</small></span></button>
+      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt Habits, Eintr&auml;ge, Medien und Garmin-Daten endg&uuml;ltig</small></span></button>
     </div>
     <p class="sheetlabel">Quellen</p>
     <div class="credits"><svg viewBox="0 0 24 24" role="img" aria-label="TMDB"><path d="M6.62 12a2.291 2.291 0 0 1 2.292-2.295h-.013A2.291 2.291 0 0 1 11.189 12a2.291 2.291 0 0 1-2.29 2.291h.013A2.291 2.291 0 0 1 6.62 12zm10.72-4.062h4.266a2.291 2.291 0 0 0 2.29-2.291 2.291 2.291 0 0 0-2.29-2.296H17.34a2.291 2.291 0 0 0-2.291 2.296 2.291 2.291 0 0 0 2.29 2.29zM2.688 20.645h8.285a2.291 2.291 0 0 0 2.291-2.292 2.291 2.291 0 0 0-2.29-2.295H2.687a2.291 2.291 0 0 0-2.291 2.295 2.291 2.291 0 0 0 2.29 2.292zm10.881-6.354h.81l1.894-4.586H15.19l-1.154 3.008h-.013l-1.135-3.008h-1.154zm4.208 0h1.011V9.705h-1.011zm2.878 0h3.235v-.93h-2.223v-.933h1.99v-.934h-1.99v-.855h2.107v-.934h-3.112zM1.31 7.941h1.01V4.247h1.31v-.895H0v.895h1.31zm3.747 0h1.011V5.959h1.958v1.984h1.011v-4.59h-1.01v1.711H6.061V3.351H5.057zm5.348 0h3.242v-.933H11.41v-.934h1.99v-.933h-1.99v-.856h2.107v-.934h-3.112zM.162 14.296h1.005v-3.52h.013l1.167 3.52h.765l1.206-3.52h.013v3.52h1.011v-4.59H3.82L2.755 12.7h-.013L1.686 9.705H.156zm14.534 6.353h1.641a3.188 3.188 0 0 0 .98-.149 2.531 2.531 0 0 0 .824-.437 2.123 2.123 0 0 0 .567-.713 2.193 2.193 0 0 0 .223-.983 2.399 2.399 0 0 0-.218-1.07 1.958 1.958 0 0 0-.586-.716 2.405 2.405 0 0 0-.873-.392 4.349 4.349 0 0 0-1.046-.13h-1.519zm1.013-3.656h.596a2.26 2.26 0 0 1 .606.08 1.514 1.514 0 0 1 .503.244 1.167 1.167 0 0 1 .34.412 1.28 1.28 0 0 1 .13.587 1.546 1.546 0 0 1-.13.658 1.127 1.127 0 0 1-.347.433 1.41 1.41 0 0 1-.518.238 2.797 2.797 0 0 1-.649.07h-.538zm4.686 3.656h1.88a2.997 2.997 0 0 0 .613-.064 1.735 1.735 0 0 0 .554-.214 1.221 1.221 0 0 0 .402-.39 1.105 1.105 0 0 0 .155-.606 1.188 1.188 0 0 0-.071-.415 1.01 1.01 0 0 0-.204-.34 1.087 1.087 0 0 0-.317-.24 1.297 1.297 0 0 0-.413-.13v-.012a1.203 1.203 0 0 0 .575-.366.962.962 0 0 0 .216-.648 1.081 1.081 0 0 0-.149-.603 1.022 1.022 0 0 0-.389-.354 1.673 1.673 0 0 0-.54-.169 4.463 4.463 0 0 0-.6-.041h-1.712zm1.011-3.734h.687a1.4 1.4 0 0 1 .24.022.748.748 0 0 1 .22.075.432.432 0 0 1 .16.147.418.418 0 0 1 .061.236.47.47 0 0 1-.055.233.433.433 0 0 1-.146.156.62.62 0 0 1-.204.084 1.058 1.058 0 0 1-.23.026h-.745zm0 1.835h.765a1.96 1.96 0 0 1 .266.02 1.015 1.015 0 0 1 .26.07.519.519 0 0 1 .204.152.406.406 0 0 1 .08.26.481.481 0 0 1-.06.253.519.519 0 0 1-.16.168.62.62 0 0 1-.217.09 1.155 1.155 0 0 1-.237.027H21.4z"/></svg><p class="hint" style="margin:0">Filme und Serien: This product uses the TMDB API but is not endorsed or certified by TMDB. B&uuml;cher: Open Library.</p></div>
@@ -807,11 +837,13 @@
     setAppVisible(true);
     document.getElementById('datePicker').value=fmtDate(currentDate);
     render();
+    loadHealth();
   }
 
   function showAuthScreen(){
     clearTimeout(saveTimer);
     loadedUserId=null;
+    health=emptyHealth();
     hideLoadScreen();
     document.getElementById('authScreen').classList.remove('hidden');
     setAppVisible(false);
@@ -915,14 +947,15 @@
   /* ---------- tabs ---------- */
   function setTab(tab){ activeTab=tab; render(); window.scrollTo(0,0); }
   function render(){
-    ['heute','rueckblick','muster','medien'].forEach(t=>{
+    ['heute','rueckblick','muster','medien','gesundheit'].forEach(t=>{
       document.getElementById('tab-'+t).classList.toggle('active', activeTab===t);
       document.getElementById('screen-'+t).style.display = activeTab===t ? '' : 'none';
     });
     if(activeTab==='heute') renderHeute();
     else if(activeTab==='rueckblick') renderRueckblick();
     else if(activeTab==='muster') renderMuster();
-    else renderMedien();
+    else if(activeTab==='medien') renderMedien();
+    else renderHealth();
   }
 
   /* ---------- Heute screen ---------- */
@@ -1227,10 +1260,10 @@
     return buckets;
   }
 
-  function axisTicks(data){
+  function axisTicks(data, period=rb.period){
     const d0=parseDate(data.start);
     if(data.length<=7) return Array.from({length:7},(_,i)=>[i,addDays(d0,i).toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')]);
-    if(rb.period==='month') return [0,7,14,21,28].filter(i=>i<data.length).map(i=>[i,(i+1)+'.']);
+    if(period==='month') return [0,7,14,21,28].filter(i=>i<data.length).map(i=>[i,(i+1)+'.']);
     const starts=[];
     for(let d=new Date(d0.getFullYear(),d0.getMonth()+(d0.getDate()>1?1:0),1); ; d=new Date(d.getFullYear(),d.getMonth()+1,1)){
       const i=Math.round((d-d0)/DAY_MS);
@@ -1454,7 +1487,7 @@
     box.addEventListener('pointerup', ()=>{ if(drag&&!drag.moved&&drag.before===drag.start) select(null); drag=null; });
     box.addEventListener('pointercancel', ()=>{ if(drag) select(drag.before); drag=null; });
   })();
-  window.addEventListener('resize', ()=>{ if(activeTab==='rueckblick') renderRueckblick(); else if(activeTab==='muster') renderMuster(); });
+  window.addEventListener('resize', ()=>{ if(activeTab==='rueckblick') renderRueckblick(); else if(activeTab==='muster') renderMuster(); else if(activeTab==='gesundheit') renderHealth(); });
 
   /* ---------- Muster screen ---------- */
   const ms = { period:'all', anchor:new Date(), open:null, effectView:'diff' };
@@ -1745,7 +1778,12 @@
     showToast('Habit gelöscht.');
   }
 
-  function resetAllData(){
+  async function resetAllData(){
+    if(health.connection || health.activities.length){
+      const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'disconnect' } });
+      if(error || !data.ok){ showToast('Löschen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
+      health=emptyHealth(); health.loaded=true;
+    }
     state={habits:[],entries:{},happiness:{},media:[],mediaLog:{}};
     scheduleSave();
     closeAccountOverlay();
@@ -2253,6 +2291,270 @@
     showToast('Gelöscht.');
   }
 
+  /* ---------- Gesundheit und Aktivität (Garmin) ----------
+     Messwerte stehen in der Tabelle health_data, nicht in state, damit das Speichern der Habits sie nie überschreibt.
+     Geholt werden sie von der Supabase-Funktion garmin-sync, beim Öffnen der App höchstens einmal pro Stunde.
+     state.garmin: {habit, from, done:{Aktivitäts-ID:1}} steuert das automatische Abhaken. */
+  const SYNC_EVERY_MS = 36e5;
+  const HEALTH_KINDS={ activity:'Aktivitäten', sleep:'Schlaf', hrv:'HRV', steps:'Schritte', stress:'Stress' };
+  function emptyHealth(){ return { loaded:false, busy:false, connection:null, activities:[], days:{}, problem:'' }; }
+  let health=emptyHealth();
+  const hv={ period:'month', anchor:new Date(), metric:null, selected:null, all:false };
+
+  const fmtKm=m=>{ const km=m/1000; return km>=100?fmtInt(km):fmtPlain(km); };
+  const fmtClock=sec=>{ const min=Math.round(sec/60); return Math.floor(min/60)+':'+String(min%60).padStart(2,'0'); };
+  const dayValue=(kind,key)=>d=>{ const x=(health.days[d]||{})[kind]; return x?x[key]:null; };
+  const metersOf=sport=>d=>{ const a=health.activities.filter(x=>x.day===d&&x.sport===sport); return a.length?a.reduce((s,x)=>s+(x.meters||0),0):null; };
+  /* sum: Werte werden zusammengezählt, sonst gilt der Schnitt. scale: Einheit der Hilfslinien. */
+  const HEALTH_METRICS=[
+    { key:'run', name:'Joggen', unit:'km', sum:true, of:metersOf('run'), fmt:fmtKm, scale:1000 },
+    { key:'ride', name:'Radfahren', unit:'km', sum:true, of:metersOf('ride'), fmt:fmtKm, scale:1000 },
+    { key:'sleep', name:'Schlaf', unit:'Std.', note:'Schnitt pro Nacht', of:dayValue('sleep','seconds'), fmt:fmtClock, scale:3600 },
+    { key:'steps', name:'Schritte', unit:'', note:'Schnitt pro Tag', of:dayValue('steps','value'), fmt:fmtInt, scale:1 },
+    { key:'hrv', name:'HRV', unit:'ms', note:'Schnitt pro Nacht', of:dayValue('hrv','value'), fmt:fmtInt, scale:1 },
+    { key:'stress', name:'Stress', unit:'', note:'Schnitt, höchstens 100', of:dayValue('stress','value'), fmt:fmtInt, scale:1 }
+  ];
+
+  async function loadHealth(){
+    if(health.busy) return;
+    const mine=health, userId=currentUser.id;
+    mine.busy=true;
+    try{
+      const { data, error } = await sb.from('health_connections').select('synced_at,key_error,connected_at').eq('user_id',userId).maybeSingle();
+      if(error) throw error;
+      mine.connection=data;
+      if(data && !mine.loaded) await readHealth(mine, userId);
+      mine.loaded=true;
+    }catch(e){ console.error('Gesundheitsdaten nicht geladen', e); mine.problem='load'; }
+    mine.busy=false;
+    if(health!==mine) return;
+    if(activeTab==='gesundheit') renderHealth();
+    const c=mine.connection;
+    if(c && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) await syncHealth(false);
+  }
+
+  /* Die Datenbank liefert höchstens 1000 Zeilen auf einmal. */
+  async function readHealth(target, userId){
+    const rows=[];
+    for(let from=0;;from+=1000){
+      const { data, error } = await sb.from('health_data').select('kind,id,day,data').eq('user_id',userId).order('kind').order('id').range(from,from+999);
+      if(error) throw error;
+      rows.push(...data);
+      if(data.length<1000) break;
+    }
+    target.activities=rows.filter(r=>r.kind==='activity').map(r=>({id:r.id, day:r.day, ...r.data})).sort((a,b)=>(b.day+b.start).localeCompare(a.day+a.start));
+    target.days={};
+    rows.forEach(r=>{ if(r.kind!=='activity') (target.days[r.day]=target.days[r.day]||{})[r.kind]=r.data; });
+  }
+
+  async function syncHealth(byHand){
+    if(health.busy) return;
+    const mine=health, userId=currentUser.id;
+    mine.busy=true; mine.problem='';
+    if(activeTab==='gesundheit') renderHealth();
+    renderGarminSheet();
+    try{
+      const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'sync', today:fmtDate(new Date()) } });
+      if(error) throw error;
+      if(data.error==='key') mine.connection.key_error=true;
+      else if(data.error) mine.problem=data.error;
+      else { mine.connection.synced_at=new Date().toISOString(); mine.connection.key_error=false; if(data.failed.length) mine.problem='part:'+data.failed.map(k=>HEALTH_KINDS[k]).join(', '); }
+      await readHealth(mine, userId);
+    }catch(e){ console.error('Garmin-Abruf fehlgeschlagen', e); mine.problem='garmin'; }
+    mine.busy=false;
+    if(health!==mine) return;
+    tickSportHabit();
+    if(byHand && !mine.problem && !mine.connection.key_error) showToast('Garmin ist aktuell.');
+    if(activeTab==='gesundheit') renderHealth();
+    renderGarminSheet();
+  }
+
+  /* Hakt nach einem neuen Lauf oder einer Radfahrt den gewählten Habit ab. Jede Aktivität zählt nur einmal,
+     damit ein von Hand entfernter Haken nicht zurückkommt, und Tage vor dem Verbinden bleiben, wie sie sind. */
+  function tickSportHabit(){
+    const g=state.garmin, h=g&&g.habit&&habitById(g.habit);
+    if(!h || h.options.length!==1) return;
+    let changed=false, ticked=false;
+    health.activities.forEach(a=>{
+      if(a.sport==='other' || a.day<g.from || g.done[a.id]) return;
+      g.done[a.id]=1; changed=true;
+      const day=state.entries[a.day]=state.entries[a.day]||{};
+      if(day[h.id]==null){ day[h.id]=h.options[0].id; ticked=true; }
+    });
+    if(!changed) return;
+    scheduleSave();
+    if(ticked){ showToast(h.name+' aus Garmin eingetragen.'); if(activeTab!=='gesundheit') render(); }
+  }
+  function setGarminHabit(id){
+    state.garmin={ done:{}, ...state.garmin, habit:id||null, from:fmtDate(new Date()) };
+    scheduleSave();
+    tickSportHabit();
+  }
+
+  function healthProblem(){
+    const c=health.connection, p=health.problem;
+    if(c&&c.key_error) return 'Garmin nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Trage einen neuen ein.';
+    if(p==='limit') return 'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.';
+    if(p==='load') return 'Die Daten konnten nicht geladen werden. Bitte prüfe deine Verbindung.';
+    if(p.startsWith('part:')) return 'Nicht abrufbar: '+p.slice(5)+'.';
+    return p?'Garmin war nicht erreichbar. Versuche es später noch einmal.':'';
+  }
+  const KEY_STEPS='<ol class="steps"><li>Öffne <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">deine Garmin-Einstellungen</a> und melde dich an.</li><li>Erstelle einen Schlüssel. Je länger er gilt, desto seltener musst du ihn erneuern, möglich ist bis zu ein Jahr.</li><li>Kopiere ihn und füge ihn hier ein. Garmin zeigt ihn nur einmal.</li></ol>'+
+    '<label class="field">Garmin-Schlüssel<input id="garminKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen"></label><p id="garminError" class="autherror"></p>'+
+    '<button type="button" class="btn btn-primary btn-block" id="garminSave" onclick="connectGarmin()">Verbinden</button>'+
+    '<p class="hint">Der Schlüssel kann nur lesen. Er liegt in deiner Datenbank, die App selbst kann ihn nicht wieder anzeigen.</p>';
+
+  async function connectGarmin(){
+    const key=document.getElementById('garminKey').value.trim(), btn=document.getElementById('garminSave'), show=t=>{ document.getElementById('garminError').textContent=t; };
+    if(!key){ show('Bitte füge den Schlüssel ein.'); return; }
+    show(''); btn.disabled=true; btn.textContent='Wird geprüft …';
+    const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'connect', key } });
+    btn.disabled=false; btn.textContent='Verbinden';
+    if(error || !data.ok){
+      const e=error?'':data.error;
+      show(e==='key'?'Garmin kennt diesen Schlüssel nicht. Bitte kopiere ihn noch einmal vollständig.':e==='limit'?'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.':'Garmin war nicht erreichbar'+(data&&data.status?' (Fehler '+data.status+')':'')+'. Versuche es später noch einmal.');
+      return;
+    }
+    health.connection={ synced_at:null, connected_at:new Date().toISOString(), ...health.connection, key_error:false };
+    if(!state.garmin){ const h=state.habits.find(x=>/sport/i.test(x.name)&&x.options.length===1); setGarminHabit(h&&h.id); }
+    closeGarminSheet();
+    syncHealth(true);
+  }
+  async function disconnectGarmin(){
+    const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'disconnect' } });
+    if(error || !data.ok){ showToast('Trennen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
+    health=emptyHealth(); health.loaded=true;
+    closeGarminSheet(); renderHealth();
+    showToast('Garmin getrennt.');
+  }
+  function openGarminSheet(){ document.getElementById('garminOverlay').classList.add('open'); renderGarminSheet(); }
+  function closeGarminSheet(){ document.getElementById('garminOverlay').classList.remove('open'); }
+  function renderGarminSheet(newKey){
+    if(!document.getElementById('garminOverlay').classList.contains('open')) return;
+    const c=health.connection, g=state.garmin||{};
+    const head='<div class="sheethead"><h2>Garmin</h2><button class="iconbtn" onclick="closeGarminSheet()" aria-label="Schließen"><i class="ph ph-x"></i></button></div>';
+    const habits=state.habits.filter(h=>h.options.length===1);
+    document.getElementById('garminCard').innerHTML=head+(newKey||(c&&c.key_error)?(healthProblem()?'<p class="hint">'+healthProblem()+'</p>':'')+KEY_STEPS:
+      '<div class="rows"><button class="row" onclick="syncHealth(true)"'+(health.busy?' disabled':'')+'><i class="ph ph-arrows-clockwise"></i><span class="grow">'+(health.busy?'Wird abgerufen …':'Jetzt abrufen')+'<small>'+syncedText()+'</small></span></button>'+
+      '<button class="row" onclick="renderGarminSheet(true)"><i class="ph ph-key"></i><span class="grow">Neuen Schlüssel eintragen</span><i class="ph ph-caret-right end"></i></button>'+
+      '<button class="row danger" onclick="armConfirm(this,\'Wirklich trennen? Nochmal tippen.\',disconnectGarmin)"><i class="ph ph-plugs"></i><span class="grow">Garmin trennen<small>Löscht Schlüssel und Messwerte aus der App</small></span></button></div>'+
+      '<label class="field">Nach Joggen oder Radfahren abhaken<select onchange="setGarminHabit(this.value)"><option value="">Nichts abhaken</option>'+habits.map(h=>'<option value="'+escapeHtml(h.id)+'"'+(h.id===g.habit?' selected':'')+'>'+escapeHtml(h.name)+'</option>').join('')+'</select></label>');
+  }
+  function syncedText(){
+    const at=health.connection&&health.connection.synced_at;
+    if(!at) return 'Noch nicht abgerufen';
+    const d=new Date(at);
+    return 'Stand '+(fmtDate(d)===fmtDate(new Date())?'heute':shortLabel(fmtDate(d)))+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+  }
+
+  function renderHealth(){
+    const box=document.getElementById('healthBody'), c=health.connection;
+    if(!c){
+      if(document.getElementById('garminKey') && box.contains(document.getElementById('garminKey')) && health.loaded) return; // Eingabe nicht verwerfen
+      box.innerHTML=!health.loaded?'<p class="emptytext">'+(health.problem?healthProblem():'Daten werden geladen …')+'</p>':
+        '<section class="panel" style="display:flex;flex-direction:column;gap:12px;padding:16px"><div class="panelhead"><h2>Mit Garmin verbinden</h2></div><p style="margin:-6px 0 0;font-size:15px;line-height:1.45">Danach siehst du hier Joggen, Radfahren, Schlaf, Schritte, HRV und Stress.</p>'+KEY_STEPS+'</section>';
+      return;
+    }
+    const problem=healthProblem();
+    const note='<div class="healthnote"><span>'+(health.busy?(c.synced_at?'Wird abgerufen …':'Der erste Abruf läuft und kann ein paar Minuten dauern.'):problem||syncedText())+'</span><button type="button" class="textbtn" onclick="openGarminSheet()">Garmin</button></div>';
+    const period=hv.period, range=periodRange(period,hv.anchor), today=fmtDate(new Date());
+    const all=getRangeDates(range[0],range[1]);
+    const data={ start:range[0], length:all.length, dates:all.filter(d=>d<=today) };
+    const metrics=HEALTH_METRICS.map(m=>({...m, values:data.dates.map(m.of)}));
+    const known=metrics.filter(m=>m.sum?health.activities.some(a=>a.sport===m.key):Object.values(health.days).some(d=>d[m.key]));
+    if(!known.length){ box.innerHTML=note+(health.busy?'':'<p class="emptytext">Garmin hat noch keine Daten geliefert.</p>'); return; }
+    const metric=known.find(m=>m.key===hv.metric)||known[0];
+    const total=m=>{ const v=m.values.filter(x=>x!==null); return !v.length?null:m.sum?v.reduce((a,x)=>a+x,0):meanOf(v); };
+    const tiles=known.map(m=>{
+      const v=total(m), list=m.sum?health.activities.filter(a=>a.sport===m.key&&a.day>=range[0]&&a.day<=range[1]):[];
+      const sub=m.sum?list.length+' Mal'+(list.length?', '+(mins=>mins<600?fmtMinutes(mins):fmtInt(mins/60)+' Std.')(Math.round(list.reduce((s,a)=>s+(a.seconds||0),0)/60)):''):m.note;
+      return '<button type="button" class="rbtile" data-metric="'+m.key+'" aria-pressed="'+(m===metric)+'">'+m.name+'<b>'+(v===null?'–':m.fmt(v)+(m.unit?'<span>'+m.unit+'</span>':''))+'</b><small>'+sub+'</small></button>';
+    }).join('');
+    const isCurrent=range[1]>=today;
+    box.innerHTML=(problem?note:'')+'<div class="segmented wide" role="group" aria-label="Zeitraum">'+[['week','Woche'],['month','Monat'],['year','Jahr']].map(([k,t])=>'<button type="button" data-period="'+k+'" aria-pressed="'+(k===period)+'">'+t+'</button>').join('')+'</div>'+
+      '<div class="rbperiod"><div><h2>'+periodName(period,hv.anchor,range)+'</h2></div><div style="display:flex"><button type="button" class="iconbtn" data-step="-1" aria-label="Zeitraum davor"><i class="ph ph-caret-left"></i></button><button type="button" class="iconbtn" data-step="1" aria-label="Zeitraum danach"'+(isCurrent?' disabled':'')+'><i class="ph ph-caret-right"></i></button></div></div>'+
+      '<div class="healthtiles">'+tiles+'</div><section class="panel rbchart" id="healthChart"></section>'+healthList(range)+'<section class="panel mspanel" id="healthHappy"></section>'+(problem?'':note);
+    renderHealthChart(metric, data);
+    renderHealthHappiness();
+  }
+
+  function renderHealthChart(m, data){
+    const box=document.getElementById('healthChart'), W=Math.max(200,box.clientWidth-32), days=data.length, unit=chartUnit(days);
+    const buckets=bucketize(data,m.values,unit);
+    if(m.sum) buckets.forEach(b=>{ const v=m.values.slice(b.from,b.to+1).filter(x=>x!==null); b.value=v.length?v.reduce((a,x)=>a+x,0):null; });
+    const per=unit==='day'?'Tag':unit==='week'?'Woche':'Monat';
+    const title='<h3>'+m.name+'</h3>';
+    const vals=buckets.map(b=>b.value).filter(v=>v!==null);
+    if(!vals.length){ box.innerHTML=title+'<p class="emptytext">Keine Daten in diesem Zeitraum.</p>'; return; }
+    const max=Math.max(...vals)/m.scale, H=162, y=v=>140-v/max*118;
+    const step=niceTick(max), marks=step*2<=max?[step,step*2]:[step];
+    let body='';
+    if(unit==='day') weekendSpans(data.start,days).forEach(([i,n])=>{ body+='<rect class="weekend" x="'+(i/days*W).toFixed(1)+'" width="'+(n/days*W).toFixed(1)+'" y="0" height="144" rx="4"/>'; });
+    const sel=hv.selected===null?null:buckets.find(b=>hv.selected>=b.from&&hv.selected<=b.to);
+    const color=m.key==='sleep'||m.key==='hrv'?'var(--score-3)':'var(--score-2)';
+    if(sel) body+='<rect x="'+(sel.from/days*W).toFixed(1)+'" width="'+((sel.to-sel.from+1)/days*W).toFixed(1)+'" y="0" height="144" rx="3" fill="var(--select)" fill-opacity=".8"/>';
+    if(max>=1) marks.forEach(v=>{ body+='<line x1="0" x2="'+W+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" stroke="var(--panel-2)"/>'; });
+    buckets.forEach(b=>{
+      if(b.value===null) return;
+      const w=Math.min(28,Math.max(1.5,(b.to-b.from+1)/days*W*.76)), h=Math.max(2,140-y(b.value/m.scale));
+      body+='<rect x="'+((b.from+b.to+1)/2/days*W-w/2).toFixed(1)+'" width="'+w.toFixed(1)+'" rx="'+Math.min(3,w/3).toFixed(1)+'" y="'+(140-h).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+color+'"/>';
+    });
+    if(max>=1) marks.forEach(v=>{ body+='<text x="'+W+'" y="'+(y(v)-4).toFixed(1)+'" text-anchor="end">'+fmtInt(v)+'</text>'; });
+    axisTicks(data,hv.period).forEach(([i,t])=>{ const w=t.length*3.5; body+='<text x="'+Math.min(W-w,Math.max(w,(i+.5)/days*W)).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle">'+t+'</text>'; });
+    let info='<span>'+(m.unit?m.unit+' ':'')+(m.sum?'pro '+per:unit==='day'?'pro Tag':'im Schnitt je '+per)+'</span>';
+    if(sel){
+      const d=data.dates[sel.from], label=unit==='day'?parseDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}):'Woche ab '+shortLabel(d);
+      info='<span style="color:var(--ink)"><b style="font-weight:600">'+label+'</b> '+(sel.value===null?'kein Wert':m.fmt(sel.value)+(m.unit?' '+m.unit:''))+'</span>';
+    }
+    box.innerHTML=title+'<div class="rbkey" aria-live="polite">'+info+'</div><svg role="img" aria-label="'+m.name+' pro '+per+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" data-days="'+days+'" data-last="'+(data.dates.length-1)+'">'+body+'</svg>';
+  }
+
+  function healthList(range){
+    const list=health.activities.filter(a=>a.day>=range[0]&&a.day<=range[1]);
+    if(!list.length) return '';
+    const rows=(hv.all?list:list.slice(0,5)).map(a=>{
+      const speed=a.meters&&a.seconds?(a.sport==='run'?(()=>{ const s=Math.round(a.seconds/(a.meters/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' /km'; })():a.sport==='ride'?fmtPlain(a.meters/a.seconds*3.6)+' km/h':''):'';
+      const name=a.sport==='run'?'Joggen':a.sport==='ride'?'Radfahren':a.name||'Aktivität';
+      const line=[parseDate(a.day).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}), a.seconds?fmtMinutes(Math.round(a.seconds/60)):'', speed, a.heartRate?'Puls '+Math.round(a.heartRate):''].filter(Boolean).join(', ');
+      return '<div class="row"><i class="ph '+(a.sport==='run'?'ph-person-simple-run':a.sport==='ride'?'ph-person-simple-bike':'ph-barbell')+'"></i><span class="grow">'+escapeHtml(name)+'<small>'+line+'</small></span>'+(a.meters?'<span class="value">'+fmtKm(a.meters)+' km</span>':'')+'</div>';
+    }).join('');
+    return '<section class="panel healthlist"><div class="panelhead"><h2>Aktivitäten</h2></div>'+rows+(list.length>5&&!hv.all?'<button type="button" class="textbtn" data-all="1" style="padding:0">Alle '+list.length+' anzeigen</button>':'')+'</section>';
+  }
+
+  /* Happiness nach Schlafdauer und an Tagen mit und ohne Training, über alle Tage mit Happiness. */
+  function renderHealthHappiness(){
+    const box=document.getElementById('healthHappy'), W=Math.max(200,box.clientWidth-32);
+    const color=()=>'var(--happy-2)', group=(label,v)=>({label, sub:v.length+' T.', value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null});
+    const chart=(title,groups)=>'<h3>'+title+'</h3>'+valueBars(W,groups,76,8,fmtPlain,color,'Happiness, '+title+': '+groups.map(g=>g.label+' '+(g.value===null?'zu wenig Daten':fmtPlain(g.value))).join(', '));
+    const happy=Object.entries(state.happiness||{}).filter(([,v])=>v!=null);
+    const nights=happy.map(([d,v])=>[dayValue('sleep','seconds')(d),v]).filter(x=>x[0]!==null).map(([s,v])=>[s/3600,v]);
+    const first=health.activities.length?health.activities[health.activities.length-1].day:null;
+    const trained=new Set(health.activities.filter(a=>a.sport!=='other').map(a=>a.day)), since=happy.filter(([d])=>first&&d>=first);
+    const parts=[];
+    if(nights.length>=MIN_DAYS_PER_BAR) parts.push(chart('Nach Schlaf in Stunden',[['unter 6',0,6],['6 bis 7',6,7],['7 bis 8',7,8],['ab 8',8,99]].map(([l,a,b])=>group(l,nights.filter(x=>x[0]>=a&&x[0]<b).map(x=>x[1])))));
+    if(since.length>=MIN_DAYS_PER_BAR && trained.size) parts.push(chart('Nach Training',[group('Joggen oder Rad',since.filter(([d])=>trained.has(d)).map(x=>x[1])),group('ohne',since.filter(([d])=>!trained.has(d)).map(x=>x[1]))]));
+    box.innerHTML='<h2>Zusammenhang mit Happiness</h2>'+(parts.length?'<p>Schnitt über alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen</p>'+parts.join(''):'<p>Hier erscheint etwas, sobald es '+MIN_DAYS_PER_BAR+' Tage mit Happiness und Garmin-Daten gibt.</p>');
+  }
+
+  document.getElementById('screen-gesundheit').addEventListener('click', e=>{
+    const svg=e.target.closest('#healthChart svg');
+    if(svg){
+      const r=svg.getBoundingClientRect(), i=Math.max(0,Math.min(Number(svg.dataset.last),Math.floor((e.clientX-r.left)/r.width*Number(svg.dataset.days))));
+      hv.selected=hv.selected===i?null:i;
+      renderHealth();
+      return;
+    }
+    const btn=e.target.closest('button');
+    if(!btn) return;
+    const {period,step,metric,all}=btn.dataset;
+    if(period){ hv.period=period; hv.anchor=new Date(); hv.selected=null; hv.all=false; }
+    else if(step){ hv.anchor=stepAnchor(hv.period,hv.anchor,Number(step)); hv.selected=null; hv.all=false; }
+    else if(metric) hv.metric=metric;
+    else if(all) hv.all=true;
+    else return;
+    renderHealth();
+  });
+
   /* ---------- export ---------- */
   function downloadFile(filename, content, mime){
     const blob=new Blob([content],{type:mime});
@@ -2286,7 +2588,7 @@
     showToast('Tabelle exportiert.');
   }
   function exportJSON(){
-    downloadFile('habit-tracker_backup_'+fmtDate(new Date())+'.json', JSON.stringify(state,null,2), 'application/json');
+    downloadFile('habit-tracker_backup_'+fmtDate(new Date())+'.json', JSON.stringify({...state, health:{activities:health.activities, days:health.days}},null,2), 'application/json');
     showToast('Backup gespeichert.');
   }
 
