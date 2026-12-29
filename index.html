@@ -401,13 +401,13 @@
     </section>
 
     <section class="panel weekpanel">
-      <div class="panelhead"><h2>Habits</h2><button type="button" class="textbtn" onclick="openHabitManager()">Bearbeiten</button></div>
-      <div id="habitList"></div>
+      <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
+      <div id="happinessWeek"></div>
     </section>
 
     <section class="panel weekpanel">
-      <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
-      <div id="happinessWeek"></div>
+      <div class="panelhead"><h2>Habits</h2><button type="button" class="textbtn" onclick="openHabitManager()">Bearbeiten</button></div>
+      <div id="habitList"></div>
     </section>
 
     <section class="panel weekpanel mediapanel">
@@ -1137,8 +1137,8 @@
     renderDayScore(dateStr);
     renderScoreDistribution(dateStr);
     renderTrend(dateStr, block);
-    renderHabitRows(dateStr, block);
     renderHappinessWeek(dateStr, block);
+    renderHabitRows(dateStr, block);
     renderMediaToday(dateStr);
     if(focusKey){
       const el=[...document.querySelectorAll('#screen-heute [data-key]')].find(e=>e.dataset.key===focusKey);
