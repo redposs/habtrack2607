@@ -44,14 +44,19 @@ async function db(method: string, path: string, body?: unknown, prefer = "return
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, "mär": 3, mrz: 3, mar: 3, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
 
 // Liest Zeiten so, wie das iPhone sie schreibt, und behält die Ortszeit bei: als wären sie UTC.
-// 2026-12-29T07:10:00+01:00 | 29.12.2026, 07:10 | 29. Dez. 2026 um 07:10 | Dec 29, 2026 at 7:10 AM
+// 2026-12-29T07:10:00+01:00 | 29.12.2026, 07:10 | 29. Dez. 2026 um 07:10 | 29 Dec 2026 at 07:10 | Dec 29, 2026 at 7:10 AM
 function time(value: string): number | null {
   const s = value.normalize("NFC").replace(/[\u00a0\u202f]/g, " ").trim().toLowerCase();
   let y = 0, m = 0, d = 0, rest = "", hit: RegExpMatchArray | null;
   if ((hit = s.match(/^(\d{4})-(\d\d)-(\d\d)(.*)$/))) [y, m, d, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
   else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d\d)(?!\d)(.*)$/))) [d, m, y, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
-  else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\. ?([a-zä]{3})[a-zä]*\.? (\d{4})(.*)$/))) [d, m, y, rest] = [+hit[1], MONTHS[hit[2]] ?? 0, +hit[3], hit[4]];
+  else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\.? ?([a-zä]{3})[a-zä]*\.?,? (\d{4})(.*)$/))) [d, m, y, rest] = [+hit[1], MONTHS[hit[2]] ?? 0, +hit[3], hit[4]];
   else if ((hit = s.match(/^([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})(.*)$/))) [m, d, y, rest] = [MONTHS[hit[1]] ?? 0, +hit[2], +hit[3], hit[4]];
+  else if ((hit = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d\d)(?!\d)(.*)$/))) {
+    // Mit AM oder PM steht der Monat vorn (USA), sonst der Tag.
+    [d, m, y, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
+    if (/[ap]m/.test(rest) || m > 12) [d, m] = [m, d];
+  }
   const clock = rest.match(/(\d{1,2}):(\d\d)(?::(\d\d))?(?:\.\d+)?\s*(am|pm)?/);
   if (!m || m > 12 || !d || d > 31 || !clock) return null;
   let h = +clock[1];
