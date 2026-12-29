@@ -7,34 +7,34 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Habit Score">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f5f6f7">
 <title>Habit Score</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     /* --- Farben --- */
-    --page:#fff;--pill:#fff;--on-accent:#fff;
-    --panel:oklch(96.6% 0.012 255);--panel-2:oklch(91.5% 0.022 255);--ink:oklch(20% 0.06 262);--ink-muted:oklch(47% 0.045 258);--hairline:oklch(90.5% 0.022 255);
-    --score-1:oklch(85% 0.075 255);--score-2:oklch(69% 0.125 255);--score-3:oklch(45% 0.17 258);--accent-soft:oklch(92% .035 255);
-    --score-neg-1:oklch(83% 0.10 50);--score-neg-2:oklch(66% 0.18 42);--score-neg-text:oklch(50% 0.16 38);--neg-soft:oklch(90% .06 50);
-    --happy:oklch(83% 0.15 88);--happy-1:oklch(93% .05 88);--happy-2:oklch(88% .09 88);--happy-3:oklch(74% .15 81);
-    --weekend:oklch(92% .012 255);--cell-zero:oklch(86.5% .025 255);--neutral:oklch(72% .02 255);--select:oklch(86% .04 255);
+    --page:oklch(97.3% .003 255);--pill:#fff;--on-accent:#fff;
+    --panel:#fff;--panel-2:oklch(94% .004 255);--ink:oklch(21% .012 255);--ink-muted:oklch(47% .012 255);--hairline:oklch(91% .005 255);
+    --score-0:oklch(94% .032 245);--score-1:oklch(86% .07 245);--score-2:oklch(70% .12 245);--score-3:oklch(50% .15 245);
+    --score-neg-0:oklch(93% .038 34);--score-neg-1:oklch(84% .09 35);--score-neg-2:oklch(69% .16 30);--score-neg-text:oklch(51% .17 30);
+    --happy:oklch(86% .14 92);--happy-1:oklch(95% .045 92);--happy-2:oklch(90% .09 92);--happy-3:oklch(79% .15 85);
+    --weekend:oklch(95% .003 255);--cell-zero:oklch(89.5% .006 255);--neutral:oklch(74% .008 255);--select:oklch(83% .006 255);
     /* --- typography --- */
-    --font-sans:'Instrument Sans',ui-sans-serif,system-ui,sans-serif;--font-display:var(--font-sans);
+    --font-sans:'Plus Jakarta Sans',ui-sans-serif,system-ui,sans-serif;--font-display:var(--font-sans);
     --text-base:15px;
     --weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;
     /* --- spacing --- */
     --space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
     /* --- shape --- */
-    --radius-md:8px;--radius-lg:12px;--radius-xl:20px;--radius-pill:9999px;
+    --radius-md:12px;--radius-lg:18px;--radius-xl:28px;--radius-pill:9999px;
     --shadow-high:0 16px 40px oklch(20% 0.02 255 / 0.14),0 4px 12px oklch(20% 0.02 255 / 0.08);
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--page);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:var(--font-sans);word-spacing:.08em;-webkit-font-smoothing:antialiased;}
   .app{max-width:480px;margin:0 auto;padding:calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4) calc(112px + env(safe-area-inset-bottom));min-height:100vh;}
   h1,.wordmark,.sheethead h2{font-family:var(--font-display);}
   .emptytext{color:var(--ink-muted);font-size:var(--text-base);text-align:center;padding:var(--space-6) var(--space-3);}
@@ -43,15 +43,15 @@
   /* ---------- Seite Heute ---------- */
   #screen-heute,#screen-rueckblick,#screen-muster{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
   #screen-heute button,#screen-rueckblick button,#screen-muster button{font-family:inherit;color:inherit;cursor:pointer;}
-  #screen-heute button:focus-visible,#screen-rueckblick button:focus-visible,#screen-muster button:focus-visible,.dayhead input:focus-visible + i{outline:2px solid var(--score-3);outline-offset:2px;}
+  #screen-heute button:focus-visible,#screen-rueckblick button:focus-visible,#screen-muster button:focus-visible,.dayhead input:focus-visible + i{outline:2px solid var(--ink);outline-offset:2px;}
   .dayhead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-2);padding:0 4px;}
-  .dayhead h1{margin:0;font-size:28px;line-height:1.1;font-weight:var(--weight-semibold);letter-spacing:-.6px;}
+  .dayhead h1{margin:0;font-size:28px;line-height:1.1;font-weight:var(--weight-bold);letter-spacing:-.6px;}
   .dayline{display:flex;align-items:center;gap:4px;margin-bottom:-10px;}
   .datebtn{position:relative;height:44px;display:flex;align-items:center;gap:5px;font-size:var(--text-base);color:var(--ink-muted);white-space:nowrap;}
   .datebtn .ph{font-size:14px;}
   .datebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:none;}
-  .datebtn input:focus-visible ~ span{outline:2px solid var(--score-3);outline-offset:3px;border-radius:4px;}
-  .textbtn{height:44px;padding:0 10px;border:none;background:none;font-size:var(--text-base);font-weight:var(--weight-semibold);color:var(--score-3) !important;}
+  .datebtn input:focus-visible ~ span{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px;}
+  .textbtn{height:44px;padding:0 10px;border:none;background:none;font-size:var(--text-base);font-weight:var(--weight-semibold);}
   .iconbtn{width:44px;height:44px;margin-right:-8px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ink-muted) !important;}
   .scorecard{display:flex;align-items:center;gap:20px;padding:12px 16px 10px;}
   .scorecard .scorebig{min-width:56px;}
@@ -71,17 +71,18 @@
   .panel{background:var(--panel);border-radius:var(--radius-xl);padding:14px;}
   .panelhead{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:var(--weight-semibold);}
   .panelhead h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
-  .scorebig{color:var(--ink);font-size:46px;line-height:.95;font-weight:var(--weight-semibold);letter-spacing:-1.5px;white-space:nowrap;}
+  .scorebig{color:var(--ink);font-size:46px;line-height:.95;font-weight:var(--weight-bold);letter-spacing:-1.5px;white-space:nowrap;}
   .scorebig.pos{color:var(--score-3);} .scorebig.neg{color:var(--score-neg-text);}
   .trendpanel{padding-top:12px;}
-  .trendpanel .panelhead{margin-bottom:10px;gap:var(--space-2);}
-  .trendkey{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:13px;line-height:18px;font-weight:var(--weight-regular);color:var(--ink-muted);}
+  .trendpanel .panelhead{margin-bottom:10px;gap:6px;} .trendpanel .segmented button{padding:0 11px;}
+  .trendkey{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;font-size:13px;line-height:18px;font-weight:var(--weight-regular);color:var(--ink-muted);}
+  .trendkey:empty{display:none;}
   .trendkey .scale{display:flex;gap:2px;}
   .trendkey .scale i{width:11px;height:11px;border-radius:3px;}
-  .segmented{flex:none;display:flex;background:var(--panel-2);border-radius:var(--radius-lg);padding:3px;}
-  .segmented button{height:38px;padding:0 13px;border:none;border-radius:9px;background:none;font-size:14px;font-weight:var(--weight-semibold);color:var(--ink-muted) !important;}
+  .segmented{flex:none;display:flex;background:var(--panel-2);border-radius:var(--radius-pill);padding:3px;}
+  .segmented button{height:38px;padding:0 13px;border:none;border-radius:var(--radius-pill);background:none;font-size:14px;font-weight:var(--weight-semibold);color:var(--ink-muted) !important;}
   .segmented button[aria-pressed=true]{background:var(--pill);color:var(--ink) !important;}
-  @media (max-width:359px){ .segmented button{padding:0 9px;} }
+  @media (max-width:359px){ .segmented button,.trendpanel .segmented button{padding:0 8px;} .steparrows .iconbtn{width:26px;} .weekcols,.weekbars{gap:4px !important;} }
   /* ---------- Seite Rückblick ---------- */
   .segmented.wide button{flex:1;padding:0;}
   .rbperiod{display:flex;align-items:center;justify-content:space-between;padding-left:4px;}
@@ -91,23 +92,22 @@
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .rbtiles{display:flex;gap:10px;}
   .rbtile{flex:1;min-width:0;padding:12px 16px;border:none;border-radius:var(--radius-xl);background:var(--panel);text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
-  .rbtile b{display:block;font-size:34px;line-height:1.15;font-weight:var(--weight-semibold);letter-spacing:-1px;}
+  .rbtile b{display:block;font-size:34px;line-height:1.15;font-weight:var(--weight-bold);letter-spacing:-1px;}
   .rbtile small{display:block;font-size:13px;line-height:18px;font-weight:var(--weight-regular);color:var(--ink-muted);}
-  .rbtile[aria-pressed=true]{background:var(--score-3);color:var(--on-accent) !important;} .rbtile[aria-pressed=true] small{color:var(--accent-soft);}
-  .delta{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:var(--radius-pill);font-weight:var(--weight-semibold);background:var(--panel-2);color:var(--ink);}
-  .delta.up{background:var(--score-1);color:var(--score-3);} .delta.down{background:var(--neg-soft);color:var(--score-neg-text);}
-  .rbtile[aria-pressed=true] .delta{background:var(--pill);}
+  .rbtile[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);}
+  .delta{margin-right:4px;font-weight:var(--weight-semibold);color:var(--ink);}
+  .delta.up{color:var(--score-3);} .delta.down{color:var(--score-neg-text);}
   .rbchart{padding:12px 16px 10px;}
   .rbkey{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;min-height:44px;font-size:13px;line-height:18px;color:var(--ink-muted);}
   .rbkey i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;}
-  .rbkey .textbtn{margin:0 -10px 0 auto;font-size:14px;}
+  .rbkey .textbtn{margin:0 -10px 0 auto;padding-left:0;font-size:14px;}
   .rbchart svg{display:block;overflow:visible;width:100%;cursor:pointer;touch-action:pan-y;}
   .rbchart .weekend{fill:var(--weekend);}
   .rbchart .callout{fill:var(--ink);} .rbchart text.callouttext{fill:var(--on-accent);font-size:13px;font-weight:var(--weight-semibold);}
   .rbchart h3{display:flex;justify-content:space-between;align-items:center;gap:8px;}
   .rbchart h3 .textbtn{margin:-12px -10px -12px 0;font-size:14px;display:inline-flex;align-items:center;gap:4px;}
   .rbhabits{padding:12px 16px 10px;}
-  .rbhabits .panelhead select{height:44px;margin:-10px -8px -10px 0;max-width:55%;padding:0 8px;border:none;background:none;font:inherit;font-size:14px;color:var(--score-3);}
+  .rbhabits .panelhead select{height:44px;margin:-10px -8px -10px 0;max-width:55%;padding:0 8px;border:none;background:none;font:inherit;font-size:14px;color:var(--ink);}
   .rbhabit{display:block;width:100%;padding:9px 0 6px;border:none;border-top:1px solid var(--hairline);background:none;text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
   .rbhabit:first-of-type{border-top:none;}
   .rbhabit .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
@@ -159,35 +159,39 @@
   .daybar{flex:1;min-width:0;padding:0;border:none;background:none;display:flex;flex-direction:column;align-items:stretch;font-size:13px;line-height:18px;text-align:center;color:var(--ink-muted) !important;}
   .daybar b{font-weight:var(--weight-semibold);color:var(--ink);}
   .daybar .track{position:relative;height:76px;margin:4px 0 6px;}
-  .daybar .bar{position:absolute;left:0;right:0;border-radius:6px;background:var(--score-2);}
+  .daybar .bar{position:absolute;left:0;right:0;border-radius:10px;background:var(--score-2);}
   .daybar.neg .bar{background:var(--score-neg-2);}
   .daybar.zero .bar{background:var(--ink-muted);opacity:.3;border-radius:2px;}
-  .daybar.none .bar{background:none;border-top:2px dashed var(--score-1);border-radius:0;}
+  .daybar.none .bar{background:none;border-top:2px dashed var(--select);border-radius:0;}
   .daybar.selected.pos .bar{background:var(--score-3);}
   .daybar .day{border-radius:var(--radius-md);padding:4px 0;line-height:16px;}
   .daybar.selected .day{background:var(--ink);color:var(--on-accent);font-weight:var(--weight-semibold);}
-  .happysteps{display:flex;gap:4px;}
-  .happystep{flex:1;min-width:0;height:60px;padding:0;border:none;background:none;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:13px;line-height:18px;color:var(--ink-muted) !important;}
-  .happystep span{display:block;border-radius:5px;background:var(--panel-2);}
-  .happystep.on span{background:var(--happy);}
-  .happystep.selected{font-weight:var(--weight-bold);color:var(--ink) !important;}
-  .habitpanel{padding:2px 14px;}
-  .habitrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 0;border-top:1px solid var(--hairline);}
-  .habitrow:first-child{border-top:none;}
-  .habitinfo{flex:1 1 100px;min-width:0;}
-  .habitinfo h3{margin:0;font-size:16px;line-height:1.25;font-weight:var(--weight-semibold);overflow-wrap:anywhere;}
-  .habittrace{display:flex;gap:3px;margin-top:6px;}
-  .habittrace i{width:11px;height:11px;border-radius:3px;background:var(--panel-2);}
-  .habittrace i.p1{background:var(--score-2);} .habittrace i.p2{background:var(--score-3);} .habittrace i.n1{background:var(--score-neg-1);} .habittrace i.n2{background:var(--score-neg-2);} .habittrace i.zero{background:var(--ink-muted);opacity:.45;}
-  .habittrace i.selected{box-shadow:0 0 0 1.5px var(--panel),0 0 0 3px var(--ink);}
-  .habitopts{display:flex;flex-wrap:wrap;gap:5px;max-width:100%;}
-  .optbtn{min-height:44px;padding:4px 12px;border:none;border-radius:var(--radius-lg);background:var(--pill);font-size:var(--text-base);font-weight:var(--weight-semibold);display:inline-flex;align-items:center;gap:5px;text-align:left;}
-  .optbtn small{font-size:13px;font-weight:var(--weight-medium);color:var(--ink-muted);}
-  .optbtn.selected{color:var(--on-accent) !important;background:var(--score-3);} .optbtn.selected.neg{background:var(--score-neg-text);} .optbtn.selected.zero{background:var(--ink-muted);}
-  .optbtn.selected small{color:inherit;}
-  .pagelinks{display:flex;justify-content:center;gap:var(--space-2);}
-  .pagelinks .textbtn{display:inline-flex;align-items:center;gap:8px;}
-  .pagelinks .ph{font-size:20px;}
+  /* Drei Bereiche mit eigener Form: Balken für den Score, Felder für Habits, Kreise für Happiness */
+  #screen-heute .trendpanel,#screen-heute .weekpanel{margin-top:var(--space-3);}
+  .weekpanel{padding-bottom:18px;}
+  .weekpanel .panelhead .textbtn{margin:-10px -10px -10px 0;font-size:14px;font-weight:var(--weight-medium);color:var(--ink-muted) !important;}
+  .weekcols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;}
+  .weeknames{margin-top:8px;text-align:center;font-size:13px;line-height:16px;color:var(--ink-muted);}
+  .weeknames .selected{font-weight:var(--weight-bold);color:var(--ink);}
+  .habitrow{margin-top:14px;} .weeknames + .habitrow{margin-top:8px;}
+  .habitrow h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:var(--text-base);line-height:1.3;font-weight:var(--weight-semibold);}
+  .habitrow h3 span{overflow-wrap:anywhere;min-width:0;}
+  .habitrow h3 small,.panelhead .avg{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);white-space:nowrap;}
+  .cell{height:44px;min-width:0;padding:0;border:none;border-radius:var(--radius-md);background:var(--panel-2);font-size:14px;font-weight:var(--weight-semibold);}
+  .cell.pos{background:var(--score-0);color:var(--score-3) !important;} .cell.pos.strong{background:var(--score-1);}
+  .cell.neg{background:var(--score-neg-0);color:var(--score-neg-text) !important;} .cell.neg.strong{background:var(--score-neg-1);color:var(--ink) !important;}
+  .cell.selected{box-shadow:inset 0 0 0 1.5px var(--neutral);} .cell.selected.none{background:var(--panel);}
+  .cell.selected.pos{box-shadow:inset 0 0 0 1.5px var(--score-3);} .cell.selected.neg{box-shadow:inset 0 0 0 1.5px var(--score-neg-text);}
+  .cell[aria-expanded=true]{box-shadow:inset 0 0 0 2.5px var(--ink) !important;}
+  .happycell{justify-self:center;width:100%;max-width:44px;height:auto;aspect-ratio:1;border-radius:50%;}
+  .happycell.set{background:color-mix(in oklch,var(--happy) calc(var(--v)*10%),var(--happy-1));}
+  .happycell.set.selected{box-shadow:inset 0 0 0 1.5px var(--happy-3);}
+  .picker{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px;padding:3px;border-radius:var(--radius-lg);background:var(--panel-2);}
+  .picker button{flex:1 1 auto;min-height:44px;min-width:0;padding:4px 10px;border:none;border-radius:15px;background:none;font-size:14px;font-weight:var(--weight-semibold);}
+  .picker small{font-size:13px;font-weight:var(--weight-medium);color:var(--ink-muted);}
+  .picker button[aria-pressed=true]{background:var(--pill);box-shadow:0 1px 3px oklch(30% .02 255 / .16);}
+  .picker.ten{flex-wrap:nowrap;} .picker.ten button{flex:1 1 0;padding:0;}
+  .steparrows{display:flex;margin-left:auto;} .steparrows .iconbtn{width:32px;margin:0;font-size:18px;} .steparrows .iconbtn:disabled{opacity:.3;cursor:default;}
 
   /* ---------- Menüs ---------- */
   .overlay{position:fixed;inset:0;background:oklch(20% .04 262 / .4);display:none;align-items:flex-end;justify-content:center;z-index:50;}
@@ -204,7 +208,7 @@
   .row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:none;border-top:1px solid var(--hairline);background:none;font-family:inherit;font-size:16px;font-weight:var(--weight-semibold);color:var(--ink);text-align:left;}
   .row:first-child{border-top:none;}
   button.row,.row button{cursor:pointer;}
-  .row>.ph:first-child{font-size:21px;color:var(--score-3);}
+  .row>.ph:first-child{font-size:21px;}
   .row .grow{flex:1;min-width:0;overflow-wrap:anywhere;}
   .row small{display:block;font-size:14px;line-height:1.35;font-weight:var(--weight-regular);color:var(--ink-muted);}
   .row .end{font-size:16px;color:var(--ink-muted);}
@@ -212,11 +216,11 @@
   .row.danger.armed{font-weight:var(--weight-bold);}
   .row .open{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:52px;padding:0;border:none;background:none;font:inherit;color:inherit;text-align:left;}
   .row .iconbtn{flex:none;width:40px;margin:0;font-size:18px;} .row .iconbtn:disabled{opacity:.25;cursor:default;}
-  .overlay button:focus-visible,.authcard button:focus-visible,.navbtn:focus-visible{outline:2px solid var(--score-3);outline-offset:2px;}
+  .overlay button:focus-visible,.authcard button:focus-visible,.navbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
 
-  .btn{min-height:48px;padding:8px 18px;border:none;border-radius:14px;font-family:var(--font-sans);font-size:16px;font-weight:var(--weight-semibold);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
-  .btn-primary{background:var(--score-3);color:var(--on-accent);}
-  .btn-soft{background:var(--panel);color:var(--score-3);}
+  .btn{min-height:48px;padding:8px 18px;border:none;border-radius:var(--radius-pill);font-family:var(--font-sans);font-size:16px;font-weight:var(--weight-semibold);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-primary{background:var(--ink);color:var(--on-accent);}
+  .btn-soft{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--select);}
   .btn-danger{background:none;color:var(--score-neg-text);} .btn-danger.armed{background:var(--score-neg-text);color:var(--on-accent);}
   .btn-block{width:100%;}
   .formactions{display:flex;gap:var(--space-2);margin-top:var(--space-2);} .formactions .btn-primary{flex:1;}
@@ -224,7 +228,7 @@
   .field{display:block;font-size:14px;font-weight:var(--weight-semibold);color:var(--ink-muted);}
   .field input{margin-top:5px;}
   .field input,.optionrow input{width:100%;height:48px;padding:0 14px;border:2px solid transparent;border-radius:14px;background:var(--panel);font-family:var(--font-sans);font-size:16px;font-weight:var(--weight-medium);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
-  .field input:focus,.optionrow input:focus{border-color:var(--score-3);background:var(--page);}
+  .field input:focus,.optionrow input:focus{border-color:var(--ink);}
   input::placeholder{color:var(--ink-muted);opacity:.75;font-weight:var(--weight-regular);}
   #optionsContainer{display:flex;flex-direction:column;gap:8px;}
   .optionrow{display:flex;gap:8px;align-items:center;}
@@ -233,10 +237,10 @@
 
   /* ---------- Menüleiste ---------- */
   .bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;justify-content:center;padding:20px var(--space-4) calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--page) 45%);pointer-events:none;}
-  .navbar{display:flex;gap:4px;width:100%;max-width:448px;padding:5px;border-radius:24px;background:var(--pill);box-shadow:0 0 0 1px var(--hairline),0 6px 20px oklch(30% .06 258 / .12);pointer-events:auto;}
+  .navbar{display:flex;gap:4px;width:100%;max-width:448px;padding:5px;border-radius:24px;background:var(--pill);box-shadow:0 0 0 1px var(--hairline),0 6px 20px oklch(30% .02 255 / .1);pointer-events:auto;}
   .navbtn{flex:1;height:54px;padding:0;border:none;border-radius:19px;background:none;font-family:var(--font-sans);font-size:13px;font-weight:var(--weight-medium);color:var(--ink-muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;}
   .navbtn .ph{font-size:23px;}
-  .navbtn.active{background:var(--accent-soft);color:var(--score-3);font-weight:var(--weight-semibold);}
+  .navbtn.active{color:var(--ink);font-weight:var(--weight-semibold);}
 
   /* ---------- Anmeldung ---------- */
   .authscreen{position:fixed;inset:0;background:var(--page);display:flex;align-items:center;justify-content:center;padding:var(--space-4);z-index:100;overflow-y:auto;}
@@ -246,7 +250,7 @@
   .autherror{color:var(--score-neg-text);font-size:14px;margin:4px;line-height:1.45;display:none;}
   .autherror.show{display:block;}
 
-  .toast{position:fixed;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,10px);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--page);font-size:var(--text-base);font-weight:var(--weight-medium);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;}
+  .toast{position:fixed;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,10px);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--page);font-size:var(--text-base);font-weight:var(--weight-medium);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;}
   .toast.show{opacity:1;transform:translate(-50%,0);}
   .toast .ph{font-size:20px;flex:none;}
 </style>
@@ -330,25 +334,29 @@
 
     <section class="panel trendpanel">
       <div class="panelhead">
-        <div><h2 id="trendTitle"></h2><div class="trendkey" id="trendKey"></div></div>
+        <div><h2 id="trendTitle"></h2></div>
+        <div class="steparrows">
+          <button type="button" class="iconbtn" data-key="step-back" data-step="-1" id="trendBack"><i class="ph ph-caret-left"></i></button>
+          <button type="button" class="iconbtn" data-key="step-next" data-step="1" id="trendNext"><i class="ph ph-caret-right"></i></button>
+        </div>
         <div class="segmented" role="group" aria-label="Ansicht">
           <button type="button" data-key="view-week" data-view="week">Woche</button>
           <button type="button" data-key="view-month" data-view="month">Monat</button>
         </div>
       </div>
       <div id="trendBody"></div>
+      <div class="trendkey" id="trendKey"></div>
     </section>
 
-    <section class="panel" style="padding-bottom:10px">
-      <div class="panelhead"><h2>Happiness</h2><span id="happinessValue"></span></div>
-      <div class="happysteps" id="happinessSteps"></div>
+    <section class="panel weekpanel">
+      <div class="panelhead"><h2>Habits</h2><button type="button" class="textbtn" onclick="openHabitManager()">Bearbeiten</button></div>
+      <div id="habitList"></div>
     </section>
 
-    <section class="panel habitpanel" id="habitList" aria-label="Habits"></section>
-
-    <div class="pagelinks">
-      <button class="textbtn" onclick="openHabitManager()"><i class="ph ph-sliders-horizontal"></i>Habits bearbeiten</button>
-    </div>
+    <section class="panel weekpanel">
+      <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
+      <div id="happinessWeek"></div>
+    </section>
   </div>
 
   <!-- RUECKBLICK -->
@@ -820,9 +828,9 @@
   /* ---------- Heute screen ---------- */
   function prevDay(){ currentDate=addDays(currentDate,-1); renderHeute(); }
   function nextDay(){ currentDate=addDays(currentDate,1); renderHeute(); }
-  function goToday(){ currentDate=new Date(); renderHeute(); }
-  function jumpToDate(v){ if(v){ currentDate=parseDate(v); renderHeute(); } }
-  function goToDate(d){ currentDate=parseDate(d); activeTab='heute'; render(); window.scrollTo(0,0); }
+  function goToday(){ openCell=null; currentDate=new Date(); renderHeute(); }
+  function jumpToDate(v){ if(v){ openCell=null; currentDate=parseDate(v); renderHeute(); } }
+  function goToDate(d){ openCell=null; currentDate=parseDate(d); activeTab='heute'; render(); window.scrollTo(0,0); }
 
   function toggleOption(habitId, optId){
     const dateStr=fmtDate(currentDate);
@@ -839,6 +847,7 @@
 
   const MIN_DAYS_FOR_AVERAGE = 5;
   let trendView = 'week';
+  let openCell = null; // aufgeklappte Auswahl am gewählten Tag: {habit:id} oder {happiness:true}
 
   function fmtDecimal(n){ return fmtScore(round1(n)).replace('-','−').replace('.',','); }
 
@@ -908,12 +917,16 @@
 
   function renderTrend(dateStr, block){
     document.querySelectorAll('#screen-heute [data-view]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.view===trendView));
-    if(trendView==='month') renderMonthGrid(dateStr);
+    const month=trendView==='month', today=new Date();
+    document.getElementById('trendBack').setAttribute('aria-label', month?'Monat davor':'Woche davor');
+    document.getElementById('trendNext').setAttribute('aria-label', month?'Monat danach':'Woche danach');
+    document.getElementById('trendNext').disabled = month ? dateStr.slice(0,7)>=fmtDate(today).slice(0,7) : block.blocksBack<=0;
+    if(month) renderMonthGrid(dateStr);
     else renderWeekBars(dateStr, block);
   }
 
   function renderWeekBars(dateStr, block){
-    document.getElementById('trendTitle').textContent = block.blocksBack===0 ? 'Letzte 7 Tage' : shortLabel(block.dates[0])+' bis '+shortLabel(block.dates[6]);
+    document.getElementById('trendTitle').textContent = block.blocksBack===0 ? 'Letzte 7 Tage' : shortLabel(block.dates[0])+'–'+shortLabel(block.dates[6]);
     document.getElementById('trendKey').innerHTML='';
     const scores=block.dates.map(d=>hasEntries(d)?dayScore(d,null):null);
     const maxPos=Math.max(0,...scores), maxNeg=Math.max(0,...scores.map(v=>-v));
@@ -941,35 +954,74 @@
       dates.map((d,i)=>'<button type="button" class="monthday '+(hasEntries(d)?'shade-'+scoreShade(dayScore(d,null)):'none')+(d===dateStr?' selected':'')+'"'+(i===0?' style="grid-column-start:'+(offset+1)+'"':'')+(d>today?' disabled':'')+' data-key="day-'+d+'" data-date="'+d+'" aria-label="'+dayAriaLabel(d)+'" aria-pressed="'+(d===dateStr)+'">'+(i+1)+'</button>').join('')+'</div>';
   }
 
-  function renderHappinessSteps(dateStr){
-    const value=happinessScore(dateStr);
-    document.getElementById('happinessValue').textContent=value===null?'offen':value+' von 10';
-    document.getElementById('happinessSteps').innerHTML=Array.from({length:10},(_,i)=>i+1).map(n=>
-      '<button type="button" class="happystep'+(value!==null&&n<=value?' on':'')+(n===value?' selected':'')+'" data-key="happy-'+n+'" data-happiness="'+n+'" aria-label="Happiness '+n+' von 10" aria-pressed="'+(n===value)+'"><span style="height:'+(6+n*3)+'px"></span>'+n+'</button>'
-    ).join('');
+  function weekNames(block, dateStr){
+    const withDate=trendView==='month' || block.blocksBack!==0;
+    return '<div class="weekcols weeknames" aria-hidden="true">'+block.dates.map(d=>{
+      const date=parseDate(d);
+      return '<span'+(d===dateStr?' class="selected"':'')+'>'+date.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')+(withDate?'<br>'+date.getDate()+'.':'')+'</span>';
+    }).join('')+'</div>';
+  }
+  function dayText(d){ return parseDate(d).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}); }
+
+  function renderHappinessWeek(dateStr, block){
+    const values=block.dates.map(happinessScore), mean=meanOf(values);
+    const isOpen=openCell!==null && openCell.happiness===true;
+    document.getElementById('happinessValue').textContent=mean===null?'':'Ø '+fmtPlain(mean);
+    document.getElementById('happinessWeek').innerHTML=weekNames(block,dateStr)+'<div class="weekcols" style="margin-top:8px">'+block.dates.map((d,i)=>{
+      const v=values[i], sel=d===dateStr;
+      return '<button type="button" class="cell happycell '+(v===null?'none':'set')+(sel?' selected':'')+'" style="--v:'+(v||0)+'" data-key="happy-'+d+'" data-cell="'+d+'" data-kind="happiness" aria-expanded="'+(isOpen&&sel)+'" aria-label="Happiness, '+dayText(d)+': '+(v===null?'offen':v+' von 10')+'">'+(v===null?'':v)+'</button>';
+    }).join('')+'</div>'+(isOpen?'<div class="picker ten" role="group" aria-label="Happiness, '+dayText(dateStr)+'">'+Array.from({length:10},(_,i)=>i+1).map(n=>
+      '<button type="button" data-key="happyval-'+n+'" data-happiness="'+n+'" aria-label="Happiness '+n+' von 10" aria-pressed="'+(n===happinessScore(dateStr))+'">'+n+'</button>').join('')+'</div>':'');
   }
 
   function renderHabitRows(dateStr, block){
     const list=document.getElementById('habitList');
     if(!state.habits.length){
-      list.innerHTML='<p class="emptytext">Noch keine Habits. Lege unten den ersten an.</p>';
+      list.innerHTML='<p class="emptytext">Noch keine Habits. Tippe auf „Bearbeiten“ und lege den ersten an.</p>';
       return;
     }
-    const dayEntry=state.entries[dateStr]||{};
-    list.innerHTML=state.habits.map(h=>{
-      const points=block.dates.map(d=>habitPoints(h,d));
-      const trace=points.map((p,i)=>{
-        const cls=p===null?'':(p===0?'zero':(p>0?'p':'n')+Math.min(2,Math.abs(p)));
-        return '<i class="'+cls+(block.dates[i]===dateStr?' selected':'')+'"></i>';
+    list.innerHTML=weekNames(block,dateStr)+state.habits.map(h=>{
+      const points=block.dates.map(d=>habitPoints(h,d)), many=h.options.length>1;
+      const isOpen=openCell!==null && openCell.habit===h.id;
+      const cells=block.dates.map((d,i)=>{
+        const p=points[i], sel=d===dateStr, opt=p===null?null:h.options.find(o=>o.id===state.entries[d][h.id]);
+        return '<button type="button" class="cell '+(p===null?'none':signClass(p)+(Math.abs(p)>=2?' strong':''))+(sel?' selected':'')+'" data-key="cell-'+escapeHtml(h.id)+'-'+d+'" data-cell="'+d+'" data-habit="'+escapeHtml(h.id)+'" aria-'+(many?'expanded="'+(isOpen&&sel):'pressed="'+(p!==null))+'" aria-label="'+escapeHtml(h.name+', '+dayText(d)+': '+(opt?opt.label+', '+fmtDecimal(p):'offen'))+'">'+(p===null?'':fmtDecimal(p))+'</button>';
       }).join('');
-      const traceLabel='In diesen 7 Tagen '+points.filter(p=>p!==null).length+'-mal eingetragen, zusammen '+fmtDecimal(points.reduce((a,p)=>a+(p||0),0))+' Punkte';
-      const options=h.options.map(o=>{
-        const isSel=dayEntry[h.id]===o.id;
-        const pts=pointsOn(o,dateStr);
-        return '<button type="button" class="optbtn '+signClass(pts)+(isSel?' selected':'')+'" data-key="opt-'+escapeHtml(h.id+'-'+o.id)+'" data-habit="'+escapeHtml(h.id)+'" data-option="'+escapeHtml(o.id)+'" aria-label="'+escapeHtml(h.name+': '+o.label+', '+fmtDecimal(pts))+'" aria-pressed="'+isSel+'">'+escapeHtml(shortOptionLabel(o.label,h.name))+' <small>'+fmtDecimal(pts)+'</small></button>';
-      }).join('');
-      return '<div class="habitrow"><div class="habitinfo"><h3>'+escapeHtml(h.name)+'</h3><div class="habittrace" role="img" aria-label="'+traceLabel+'">'+trace+'</div></div><div class="habitopts">'+options+'</div></div>';
+      const picker=isOpen?'<div class="picker" role="group" aria-label="'+escapeHtml(h.name+', '+dayText(dateStr))+'">'+h.options.map(o=>
+        '<button type="button" data-key="opt-'+escapeHtml(h.id+'-'+o.id)+'" data-habit="'+escapeHtml(h.id)+'" data-option="'+escapeHtml(o.id)+'" aria-pressed="'+((state.entries[dateStr]||{})[h.id]===o.id)+'">'+escapeHtml(shortOptionLabel(o.label,h.name))+' <small>'+fmtDecimal(pointsOn(o,dateStr))+'</small></button>').join('')+'</div>':'';
+      const sum=points.some(p=>p!==null)?'<small>'+fmtDecimal(points.reduce((a,p)=>a+(p||0),0))+'</small>':'';
+      return '<div class="habitrow"><h3><span>'+escapeHtml(h.name)+'</span>'+sum+'</h3><div class="weekcols">'+cells+'</div>'+picker+'</div>';
     }).join('');
+  }
+
+  /* Tipp auf ein Feld: Der Tag wird gewählt. Eine einzelne Option schaltet sofort um, bei mehreren öffnet sich die Auswahl. */
+  function tapCell(dateStr, habitId){
+    const sameDay=dateStr===fmtDate(currentDate);
+    currentDate=parseDate(dateStr);
+    const habit=habitId ? habitById(habitId) : null;
+    if(habit && habit.options.length===1){
+      openCell=null;
+      const optId=habit.options[0].id, wasSet=(state.entries[dateStr]||{})[habitId]===optId;
+      toggleOption(habitId, optId);
+      if(dateStr!==fmtDate(new Date())) showToast(habit.name+' am '+parseDate(dateStr).toLocaleDateString('de-DE',{day:'numeric',month:'long'})+(wasSet?' entfernt':' eingetragen'));
+      return;
+    }
+    const wasOpen=sameDay && openCell!==null && (habit ? openCell.habit===habitId : openCell.happiness===true);
+    openCell=wasOpen ? null : (habit ? {habit:habitId} : {happiness:true});
+    renderHeute();
+  }
+
+  /* Pfeile: eine Woche oder in der Monatsansicht einen Monat weiter, aber nie über heute hinaus */
+  function stepTrend(dir){
+    let target=addDays(currentDate, 7*dir);
+    if(trendView==='month'){
+      const y=currentDate.getFullYear(), m=currentDate.getMonth()+dir;
+      target=new Date(y, m, Math.min(currentDate.getDate(), new Date(y,m+1,0).getDate()));
+    }
+    const today=new Date();
+    currentDate=target>today ? today : target;
+    openCell=null;
+    renderHeute();
   }
 
   function renderHeute(){
@@ -980,8 +1032,8 @@
     renderDayScore(dateStr);
     renderScoreDistribution(dateStr);
     renderTrend(dateStr, block);
-    renderHappinessSteps(dateStr);
     renderHabitRows(dateStr, block);
+    renderHappinessWeek(dateStr, block);
     if(focusKey){
       const el=[...document.querySelectorAll('#screen-heute [data-key]')].find(e=>e.dataset.key===focusKey);
       if(el) el.focus({preventScroll:true});
@@ -991,10 +1043,12 @@
   document.getElementById('screen-heute').addEventListener('click', e=>{
     const btn=e.target.closest('button[data-key]');
     if(!btn) return;
-    if(btn.dataset.view){ trendView=btn.dataset.view; renderHeute(); }
+    if(btn.dataset.view){ trendView=btn.dataset.view; openCell=null; renderHeute(); }
+    else if(btn.dataset.step) stepTrend(Number(btn.dataset.step));
+    else if(btn.dataset.cell) tapCell(btn.dataset.cell, btn.dataset.habit);
     else if(btn.dataset.date) jumpToDate(btn.dataset.date);
-    else if(btn.dataset.happiness) setHappiness(fmtDate(currentDate), Number(btn.dataset.happiness));
-    else toggleOption(btn.dataset.habit, btn.dataset.option);
+    else if(btn.dataset.happiness){ openCell=null; setHappiness(fmtDate(currentDate), Number(btn.dataset.happiness)); }
+    else { openCell=null; toggleOption(btn.dataset.habit, btn.dataset.option); }
   });
 
   /* ---------- Rückblick screen ---------- */
