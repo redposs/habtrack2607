@@ -234,6 +234,8 @@
   .healthlist{padding:12px 16px 4px;} .healthlist .row{font-size:var(--text-base);} .healthlist .row .value{white-space:nowrap;}
   .healthlist .row:first-of-type{border-top:none;}
   .healthnote{margin:0 4px;padding:6px 0;border:none;background:none;text-align:left;font-size:14px;line-height:1.4;color:var(--score-neg-text);}
+  a.row,a.btn{text-decoration:none;} .guide{margin:8px 4px -4px;font-size:16px;font-weight:var(--weight-semibold);}
+  .fields{width:100%;margin-top:6px;border-collapse:collapse;font-size:14px;line-height:1.3;} .fields th{font-weight:var(--weight-regular);color:var(--ink-muted);} .fields th,.fields td{padding:6px 6px 6px 0;border-top:1px solid var(--hairline);text-align:left;} .fields td:first-child{font-weight:var(--weight-semibold);}
   #sourceCard .copy{font-size:13px;line-height:1.4;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;}
   .steps{margin:0;padding-left:20px;font-size:var(--text-base);line-height:1.5;} .steps li{margin:4px 0;} .steps a{color:var(--score-3);font-weight:var(--weight-semibold);}
   .statbar{display:grid;grid-template-columns:minmax(0,112px) 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:var(--text-base);line-height:1.25;font-weight:var(--weight-semibold);}
@@ -520,7 +522,7 @@
   <button id="tab-gesundheit" class="navbtn" onclick="setTab('gesundheit')"><i class="ph ph-heartbeat"></i> Gesundheit</button>
 </div></nav>
 
-<!-- Garmin und Withings Overlay -->
+<!-- Garmin und Apple Health Overlay -->
 <div id="sourceOverlay" class="overlay">
   <div class="overlaycard" role="dialog" aria-modal="true" id="sourceCard"></div>
 </div>
@@ -837,19 +839,17 @@
     setAppVisible(true);
     document.getElementById('datePicker').value=fmtDate(currentDate);
     render();
-    showWithingsReturn();
     loadHealth();
   }
 
   function showAuthScreen(){
     clearTimeout(saveTimer);
     loadedUserId=null;
-    health=emptyHealth();
+    health=emptyHealth(); appleUrl=''; closeSourceSheet();
     hideLoadScreen();
     document.getElementById('authScreen').classList.remove('hidden');
     setAppVisible(false);
     showLoginForm();
-    if(withingsReturn) showAuthMessage(WITHINGS_RETURN[withingsReturn]+' Du kannst jetzt zur App zurückkehren oder dich hier anmelden.');
   }
 
   sb.auth.onAuthStateChange((event, session)=>{
@@ -1782,7 +1782,7 @@
 
   async function resetAllData(){
     if(Object.keys(health.sources).length || health.activities.length){
-      const results=await Promise.all(Object.keys(SOURCES).map(k=>sb.functions.invoke(k+'-sync',{ body:{ action:'disconnect' } })));
+      const results=await Promise.all(Object.values(SOURCES).map(x=>sb.functions.invoke(x.fn,{ body:{ action:'disconnect' } })));
       if(results.some(r=>r.error||!r.data.ok)){ showToast('Löschen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
       health=emptyHealth(); health.loaded=true;
     }
@@ -2294,12 +2294,15 @@
   }
 
   /* ---------- Gesundheit und Aktivität ----------
-     Sport kommt aus Garmin, Schritte, Schlaf und Puls kommen aus Withings. Die Supabase-Funktionen garmin-sync und
-     withings-sync holen die Werte beim Öffnen der App, höchstens einmal pro Stunde.
+     Sport kommt aus Garmin: Die Supabase-Funktion garmin-sync holt ihn beim Öffnen der App, höchstens einmal pro Stunde.
+     Schritte, Schlaf und Puls schreibt die Withings-App in Apple Health. Ein Kurzbefehl auf dem iPhone schickt sie an health-import.
      Sie stehen in der Tabelle health_data, nicht in state, damit das Speichern der Habits sie nie überschreibt.
      state.garmin: {habit, from, done:{Aktivitäts-ID:1}} steuert das automatische Abhaken. */
   const SYNC_EVERY_MS = 36e5;
-  const SOURCES={ garmin:{ name:'Garmin', what:'Joggen, Radfahren und anderer Sport', icon:'ph-person-simple-run' }, withings:{ name:'Withings', what:'Schlaf, Schritte und Puls', icon:'ph-heartbeat' } };
+  const SOURCES={
+    garmin:{ name:'Garmin', what:'Joggen, Radfahren und anderer Sport', icon:'ph-person-simple-run', fn:'garmin-sync' },
+    apple:{ name:'Apple Health', what:'Schlaf, Schritte und Puls von Withings', icon:'ph-heartbeat', fn:'health-import' }
+  };
   function emptyHealth(){ return { loaded:false, loading:false, busy:{}, sources:{}, activities:[], days:{}, problem:{} }; }
   let health=emptyHealth(), openSource=null;
   const hv={ period:'month', anchor:new Date(), metric:null, selected:null, all:false };
@@ -2324,20 +2327,20 @@
     const mine=health, userId=currentUser.id;
     mine.loading=true; delete mine.problem.load;
     try{
-      const { data, error } = await sb.from('health_connections').select('source,synced_at,key_error,connected_at').eq('user_id',userId);
+      const { data, error } = await sb.from('health_connections').select('source,synced_at,key_error,connected_at,note').eq('user_id',userId);
       if(error) throw error;
+      const before=mine.sources;
       mine.sources=Object.fromEntries(data.map(c=>[c.source,c]));
-      if(data.length && !mine.loaded) await readHealth(mine, userId);
+      // Der Kurzbefehl schickt Werte, ohne dass die App davon erfährt.
+      if(data.some(c=>!mine.loaded || c.synced_at!==(before[c.source]||{}).synced_at)) await readHealth(mine, userId);
       mine.loaded=true;
     }catch(e){ console.error('Gesundheitsdaten nicht geladen', e); mine.problem.load=1; }
     mine.loading=false;
     if(health!==mine) return;
     if(activeTab==='gesundheit') renderHealth();
-    if(openSource && isConnected(openSource)) renderSourceSheet();
-    Object.keys(SOURCES).forEach(k=>{
-      const c=mine.sources[k];
-      if(isConnected(k) && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) syncHealth(k,false);
-    });
+    renderSourceSheet();
+    const c=mine.sources.garmin;
+    if(isConnected('garmin') && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) syncGarmin(false);
   }
 
   /* Die Datenbank liefert höchstens 1000 Zeilen auf einmal. */
@@ -2354,24 +2357,24 @@
     rows.forEach(r=>{ if(r.kind!=='activity') (target.days[r.day]=target.days[r.day]||{})[r.kind]=r.data; });
   }
 
-  async function syncHealth(k, byHand){
-    if(health.busy[k]) return;
-    const mine=health, userId=currentUser.id, c=mine.sources[k];
-    mine.busy[k]=true; delete mine.problem[k];
+  async function syncGarmin(byHand){
+    if(health.busy.garmin) return;
+    const mine=health, userId=currentUser.id, c=mine.sources.garmin;
+    mine.busy.garmin=true; delete mine.problem.garmin;
     if(activeTab==='gesundheit') renderHealth();
     renderSourceSheet();
     try{
-      const { data, error } = await sb.functions.invoke(k+'-sync',{ body:{ action:'sync', today:fmtDate(new Date()) } });
+      const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'sync', today:fmtDate(new Date()) } });
       if(error) throw error;
       if(data.error==='key') c.key_error=true;
-      else if(data.error) mine.problem[k]=data.error;
+      else if(data.error) mine.problem.garmin=data.error;
       else { c.synced_at=new Date().toISOString(); c.key_error=false; }
       await readHealth(mine, userId);
-    }catch(e){ console.error(k+'-Abruf fehlgeschlagen', e); mine.problem[k]='source'; }
-    mine.busy[k]=false;
+    }catch(e){ console.error('Garmin-Abruf fehlgeschlagen', e); mine.problem.garmin='source'; }
+    mine.busy.garmin=false;
     if(health!==mine) return;
-    if(k==='garmin') tickSportHabit();
-    if(byHand && !mine.problem[k] && !c.key_error) showToast(SOURCES[k].name+' ist aktuell.');
+    tickSportHabit();
+    if(byHand && !mine.problem.garmin && !c.key_error) showToast('Garmin ist aktuell.');
     if(activeTab==='gesundheit') renderHealth();
     renderSourceSheet();
   }
@@ -2399,21 +2402,26 @@
   }
 
   function sourceProblem(k){
-    const c=health.sources[k], p=health.problem[k], name=SOURCES[k].name;
-    if(c&&c.connected_at&&c.key_error) return k==='garmin'?'Garmin nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Trage einen neuen ein.':'Withings nimmt die Anmeldung nicht mehr an. Melde dich dort noch einmal an.';
-    if(p==='limit') return name+' lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.';
-    return p?name+' war nicht erreichbar. Versuche es später noch einmal.':'';
+    const c=health.sources[k], p=health.problem[k];
+    if(k==='apple') return c&&c.note&&c.note.startsWith('Fehler: ')?'Beim letzten Senden aus Apple Health ging etwas schief: '+c.note.slice(8):'';
+    if(c&&c.connected_at&&c.key_error) return 'Garmin nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Trage einen neuen ein.';
+    if(p==='limit') return 'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.';
+    return p?'Garmin war nicht erreichbar. Versuche es später noch einmal.':'';
   }
-  const WITHINGS_CALLBACK=SUPABASE_URL+'/functions/v1/withings-sync';
+  const SHORTCUT_NAME='Habit Score';
+  const SHORTCUT_FIELDS=[['Schritte','Schritte','Wert'],['Schritte Start','Schritte','Startdatum'],['Schlaf','Schlaf','Wert'],['Schlaf Start','Schlaf','Startdatum'],['Schlaf Ende','Schlaf','Enddatum'],['Puls','Herzfrequenz','Wert'],['Puls Start','Herzfrequenz','Startdatum']];
+  let appleUrl='';
   const SOURCE_FORMS={
     garmin:'<ol class="steps"><li>Öffne <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">deine Garmin-Einstellungen</a> und melde dich an.</li><li>Erstelle einen Schlüssel. Je länger er gilt, desto seltener musst du ihn erneuern, möglich ist bis zu ein Jahr.</li><li>Kopiere ihn und füge ihn hier ein. Garmin zeigt ihn nur einmal.</li></ol>'+
       '<label class="field">Garmin-Schlüssel<input id="garminKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen"></label><p id="sourceError" class="autherror"></p>'+
       '<button type="button" class="btn btn-primary btn-block" id="sourceSave" onclick="connectGarmin()">Verbinden</button>'+
       '<p class="hint">Der Schlüssel kann nur lesen. Er liegt in deiner Datenbank, die App selbst kann ihn nicht wieder anzeigen.</p>',
-    withings:'<ol class="steps"><li>Öffne das <a href="https://developer.withings.com/dashboard/" target="_blank" rel="noopener">Withings Developer Dashboard</a> und melde dich an.</li><li>Lege eine Anwendung an: „Public API integration“, Umgebung „Development“, Name und Beschreibung sind frei.</li><li>Trage als Registered URL genau diese Adresse ein:<div class="copy">'+WITHINGS_CALLBACK+'</div><button type="button" class="textbtn" style="padding:0" onclick="copyWithingsUrl()">Adresse kopieren</button></li><li>Nach dem Speichern zeigt Withings Client ID und Secret. Füge beide hier ein.</li></ol>'+
-      '<label class="field">Client ID<input id="withingsId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID einfügen"></label><label class="field">Secret<input id="withingsSecret" type="password" autocomplete="off" placeholder="Secret einfügen"></label><p id="sourceError" class="autherror"></p>'+
-      '<button type="button" class="btn btn-primary btn-block" id="sourceSave" onclick="connectWithings(true)">Weiter zu Withings</button>'+
-      '<p class="hint">Danach meldest du dich bei Withings an und erlaubst den Zugriff. Die App liest nur. Client ID und Secret liegen in deiner Datenbank, die App selbst kann sie nicht wieder anzeigen.</p>'
+    apple:'<p class="hint" style="margin-top:0">Einmal einrichten, das dauert etwa eine Viertelstunde. Die Namen können je nach iOS-Version leicht abweichen.</p>'+
+      '<h3 class="guide">1. Withings mit Apple Health verbinden</h3><ol class="steps"><li>Öffne in der Withings-App dein Profil, dann das Zahnrad und „Gesundheitsdaten nach Apple Health exportieren“.</li><li>Schalte Schritte, Schlaf und Herzfrequenz ein.</li></ol>'+
+      '<h3 class="guide">2. Werte suchen</h3><ol class="steps"><li>Lege in der App „Kurzbefehle“ einen neuen Kurzbefehl an und nenne ihn <b>'+SHORTCUT_NAME+'</b>.</li><li>Füge die Aktion „Health-Messungen suchen“ hinzu und wähle als Typ <b>Schritte</b>.</li><li>Setze zwei Filter: „Startdatum“ ist in den letzten <b>7 Tagen</b> und „Quelle“ ist <b>Withings</b>. Gruppierung und Limit bleiben aus.</li><li>Füge dieselbe Aktion noch zweimal hinzu, einmal für <b>Schlaf</b> und einmal für <b>Herzfrequenz</b>, mit denselben Filtern.</li></ol>'+
+      '<h3 class="guide">3. Werte senden</h3><ol class="steps"><li>Füge die Aktion „Inhalte von URL abrufen“ hinzu und setze diese Adresse ein. Behalte sie für dich.<div class="copy" id="appleUrl">Adresse wird geladen …</div><button type="button" class="textbtn" style="padding:0" onclick="copyAppleUrl()">Adresse kopieren</button></li><li>Klappe die Aktion auf: Methode <b>POST</b>, Haupttext anfordern <b>JSON</b>.</li><li>Lege sieben Felder vom Typ <b>Text</b> an. Tippe in den Wert, dann auf „Variable auswählen“ und auf das Ergebnis der passenden Suche. Tippe die Variable danach noch einmal an und wähle, was sie liefern soll:<table class="fields"><tr><th>Feld</th><th>Suche</th><th>liefert</th></tr>'+SHORTCUT_FIELDS.map(f=>'<tr><td>'+f.join('</td><td>')+'</td></tr>').join('')+'</table></li></ol>'+
+      '<h3 class="guide">4. Ausprobieren</h3><ol class="steps"><li>Starte den Kurzbefehl und erlaube den Zugriff auf Health und das Senden.</li><li>Komm hierher zurück. Hier steht dann, was angekommen ist.</li></ol><div class="hint" id="appleNote"></div><a class="btn btn-primary btn-block" href="shortcuts://run-shortcut?name='+encodeURIComponent(SHORTCUT_NAME)+'">Kurzbefehl starten</a>'+
+      '<h3 class="guide">5. Automatisch senden</h3><ol class="steps"><li>Tippe in „Kurzbefehle“ auf „Automation“ und lege eine neue an: App, <b>Withings</b>, „Wird geschlossen“, „Sofort ausführen“.</li><li>Wähle den Kurzbefehl '+SHORTCUT_NAME+'.</li></ol><p class="hint">Withings überträgt neue Werte erst, wenn du die App öffnest. Danach schickt das iPhone sie von selbst hierher.</p>'
   };
   const sourceError=t=>{ const el=document.getElementById('sourceError'); if(el) el.textContent=t; else if(t) showToast(t,'danger'); };
 
@@ -2431,55 +2439,51 @@
     health.sources.garmin={ synced_at:null, connected_at:new Date().toISOString(), ...health.sources.garmin, key_error:false };
     if(!state.garmin){ const h=state.habits.find(x=>/sport/i.test(x.name)&&x.options.length===1); setGarminHabit(h&&h.id); }
     closeSourceSheet();
-    syncHealth('garmin',true);
+    syncGarmin(true);
   }
-  /* Schickt zur Anmeldung bei Withings. Zurück kommt man über withings-sync mit ?withings=ok in der Adresse. */
-  async function connectWithings(withKeys){
-    const id=withKeys?document.getElementById('withingsId').value.trim():'', secret=withKeys?document.getElementById('withingsSecret').value.trim():'';
-    if(withKeys && (!id||!secret)){ sourceError('Bitte füge Client ID und Secret ein.'); return; }
-    sourceError('');
-    const { data, error } = await sb.functions.invoke('withings-sync',{ body:{ action:'start', id, secret, back:location.origin+location.pathname } });
-    if(error || !data.ok){ sourceError(!error&&data.error==='key'?'Client ID oder Secret sehen nicht richtig aus. Bitte kopiere beide noch einmal vollständig.':'Das hat nicht geklappt. Bitte versuche es noch einmal.'); return; }
-    location.href=data.url;
+  async function loadAppleUrl(){
+    if(!appleUrl){
+      const { data, error } = await sb.functions.invoke('health-import',{ body:{ action:'start' } });
+      if(!error && data.ok) appleUrl=data.url;
+    }
+    const el=document.getElementById('appleUrl');
+    if(el) el.textContent=appleUrl||'Die Adresse konnte nicht geladen werden. Schließe dieses Fenster und öffne es noch einmal.';
   }
-  function copyWithingsUrl(){
-    navigator.clipboard.writeText(WITHINGS_CALLBACK).then(()=>showToast('Adresse kopiert.'),()=>showToast('Kopieren ging nicht. Bitte markiere die Adresse.','danger'));
-  }
-  const WITHINGS_RETURN={ ok:'Withings ist verbunden.', abgebrochen:'Die Anmeldung bei Withings wurde abgebrochen.', fehler:'Withings hat die Anmeldung nicht angenommen. Bitte prüfe Client ID und Secret.' };
-  let withingsReturn=new URLSearchParams(location.search).get('withings');
-  if(!WITHINGS_RETURN[withingsReturn]) withingsReturn=null;
-  if(withingsReturn){ history.replaceState(null,'',location.pathname+location.hash); activeTab='gesundheit'; }
-  function showWithingsReturn(){
-    if(!withingsReturn) return;
-    showToast(WITHINGS_RETURN[withingsReturn], withingsReturn==='ok'?undefined:'danger');
-    withingsReturn=null;
+  function copyAppleUrl(){
+    if(!appleUrl) return;
+    navigator.clipboard.writeText(appleUrl).then(()=>showToast('Adresse kopiert.'),()=>showToast('Kopieren ging nicht. Bitte markiere die Adresse.','danger'));
   }
 
   async function disconnectSource(){
-    const k=openSource, { data, error } = await sb.functions.invoke(k+'-sync',{ body:{ action:'disconnect' } });
+    const k=openSource, { data, error } = await sb.functions.invoke(SOURCES[k].fn,{ body:{ action:'disconnect' } });
     if(error || !data.ok){ showToast('Trennen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
     delete health.sources[k]; delete health.problem[k];
-    if(k==='garmin') health.activities=[]; else health.days={};
+    if(k==='garmin') health.activities=[]; else { health.days={}; appleUrl=''; }
     closeSourceSheet(); renderHealth();
     showToast(SOURCES[k].name+' getrennt.');
   }
   function openSourceSheet(k){ openSource=k; document.getElementById('sourceCard').innerHTML=''; document.getElementById('sourceOverlay').classList.add('open'); renderSourceSheet(); }
   function closeSourceSheet(){ openSource=null; document.getElementById('sourceOverlay').classList.remove('open'); }
-  function renderSourceSheet(newKey){
+  function renderSourceSheet(showForm){
     const k=openSource, card=document.getElementById('sourceCard');
     if(!k) return;
-    const c=health.sources[k], g=state.garmin||{}, name=SOURCES[k].name, problem=sourceProblem(k);
-    const head='<div class="sheethead"><h2>'+name+'</h2><button class="iconbtn" onclick="closeSourceSheet()" aria-label="Schließen"><i class="ph ph-x"></i></button></div>'+(problem?'<p class="hint">'+problem+'</p>':'');
-    if(newKey || !isConnected(k) || (k==='garmin'&&c.key_error)){
-      if(!newKey && document.getElementById('sourceSave')) return; // Eingaben nicht verwerfen
+    const c=health.sources[k], g=state.garmin||{}, name=SOURCES[k].name, problem=sourceProblem(k), note=document.getElementById('appleNote');
+    if(note) note.textContent=problem||(c&&c.note?c.note+'.':'');
+    const head='<div class="sheethead"><h2>'+name+'</h2><button class="iconbtn" onclick="closeSourceSheet()" aria-label="Schließen"><i class="ph ph-x"></i></button></div>'+(problem?'<p class="hint">'+escapeHtml(problem)+'</p>':'');
+    // Eingaben behalten. Auch die Anleitung bleibt offen, wenn die ersten Werte ankommen: Der letzte Schritt fehlt dann noch.
+    if(!showForm && (note || document.getElementById('garminKey'))) return;
+    if(showForm || !isConnected(k) || (k==='garmin'&&c.key_error)){
       card.innerHTML=head+SOURCE_FORMS[k];
+      card.scrollTop=0;
+      if(k==='apple'){ loadAppleUrl(); renderSourceSheet(); }
       return;
     }
     const busy=health.busy[k], habits=state.habits.filter(h=>h.options.length===1);
     card.innerHTML=head+'<div class="rows">'+
-      (c.key_error?'':'<button class="row" onclick="syncHealth(openSource,true)"'+(busy?' disabled':'')+'><i class="ph ph-arrows-clockwise"></i><span class="grow">'+(busy?'Wird abgerufen …':'Jetzt abrufen')+'<small>'+syncedText(k)+'</small></span></button>')+
-      (k==='withings'?'<button class="row" onclick="connectWithings(false)"><i class="ph ph-sign-in"></i><span class="grow">Neu bei Withings anmelden</span><i class="ph ph-caret-right end"></i></button>':'')+
-      '<button class="row" onclick="renderSourceSheet(true)"><i class="ph ph-key"></i><span class="grow">'+(k==='garmin'?'Neuen Schlüssel eintragen':'Client ID und Secret ändern')+'</span><i class="ph ph-caret-right end"></i></button>'+
+      (k==='garmin'?'<button class="row" onclick="syncGarmin(true)"'+(busy?' disabled':'')+'><i class="ph ph-arrows-clockwise"></i><span class="grow">'+(busy?'Wird abgerufen …':'Jetzt abrufen')+'<small>'+syncedText(k)+'</small></span></button>'+
+        '<button class="row" onclick="renderSourceSheet(true)"><i class="ph ph-key"></i><span class="grow">Neuen Schlüssel eintragen</span><i class="ph ph-caret-right end"></i></button>'
+      :'<a class="row" href="shortcuts://run-shortcut?name='+encodeURIComponent(SHORTCUT_NAME)+'"><i class="ph ph-arrows-clockwise"></i><span class="grow">Jetzt senden<small>'+syncedText(k)+(problem||!c.note?'':'<br>'+escapeHtml(c.note))+'</small></span></a>'+
+        '<button class="row" onclick="renderSourceSheet(true)"><i class="ph ph-list-numbers"></i><span class="grow">Anleitung zum Kurzbefehl</span><i class="ph ph-caret-right end"></i></button>')+
       '<button class="row danger" onclick="armConfirm(this,\'Wirklich trennen? Nochmal tippen.\',disconnectSource)"><i class="ph ph-plugs"></i><span class="grow">'+name+' trennen<small>Löscht Zugang und Messwerte aus der App</small></span></button></div>'+
       (k==='garmin'?'<label class="field">Nach Joggen oder Radfahren abhaken<select onchange="setGarminHabit(this.value)"><option value="">Nichts abhaken</option>'+habits.map(h=>'<option value="'+escapeHtml(h.id)+'"'+(h.id===g.habit?' selected':'')+'>'+escapeHtml(h.name)+'</option>').join('')+'</select></label>':'');
   }
@@ -2501,7 +2505,7 @@
     const all=getRangeDates(range[0],range[1]);
     const data={ start:range[0], length:all.length, dates:all.filter(d=>d<=today) };
     const known=HEALTH_METRICS.filter(m=>m.sum?health.activities.some(a=>a.sport===m.key):Object.keys(health.days).some(d=>m.of(d)!=null)).map(m=>({...m, values:data.dates.map(d=>m.of(d)??null)}));
-    const top=keys.filter(sourceProblem).map(k=>'<button type="button" class="healthnote" onclick="openSourceSheet(\''+k+'\')">'+sourceProblem(k)+' <b>Ansehen</b></button>').join('');
+    const top=keys.filter(sourceProblem).map(k=>'<button type="button" class="healthnote" onclick="openSourceSheet(\''+k+'\')">'+escapeHtml(sourceProblem(k))+' <b>Ansehen</b></button>').join('');
     if(!known.length){ box.innerHTML=top+sources+(keys.some(k=>health.busy[k])?'':'<p class="emptytext">Es sind noch keine Daten angekommen.</p>'); return; }
     const metric=known.find(m=>m.key===hv.metric)||known[0];
     const total=m=>{ const v=m.values.filter(x=>x!==null); return !v.length?null:m.sum?v.reduce((a,x)=>a+x,0):meanOf(v); };
