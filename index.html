@@ -179,6 +179,7 @@
   .habitrow{margin-top:14px;} .weeknames + .habitrow{margin-top:8px;}
   .habitrow h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:var(--text-base);line-height:1.3;font-weight:var(--weight-semibold);}
   .habitrow h3 span{overflow-wrap:anywhere;min-width:0;}
+  .habitrow .worklink{min-width:0;margin:-13px 0 -13px auto;padding:13px 0;border:none;background:none;font-size:13px;line-height:18px;font-weight:var(--weight-semibold);color:var(--score-3) !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .habitrow h3 small,.panelhead .avg{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);white-space:nowrap;}
   .cell{height:44px;min-width:0;padding:0;border:none;border-radius:var(--radius-md);background:var(--pill);font-size:14px;font-weight:var(--weight-semibold);}
   .cell.pos{background:var(--score-0);color:var(--score-3) !important;} .cell.pos.strong{background:var(--score-1);}
@@ -220,10 +221,28 @@
   .covgrid b{color:var(--ink);font-weight:var(--weight-semibold);}
   .rbmedia{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:none;text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
   .rbmedia .ph{color:var(--ink-muted);}
+  .medianav .textbtn{margin-left:auto;font-size:14px;}
+  .mediatiles .rbtile b{font-size:28px;}
+  .statbar{display:grid;grid-template-columns:minmax(0,112px) 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:var(--text-base);line-height:1.25;font-weight:var(--weight-semibold);}
+  .statbar .name{overflow-wrap:anywhere;hyphens:auto;}
+  .statbar .track{display:flex;align-items:center;gap:6px;font-size:13px;}
+  .statbar .track i{height:18px;border-radius:5px;background:var(--score-2);}
+  .statbar small{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);text-align:right;white-space:nowrap;}
+  .decades{display:flex;align-items:flex-end;gap:6px;margin-top:10px;text-align:center;font-size:13px;line-height:18px;color:var(--ink-muted);}
+  .decades>div{flex:1;min-width:0;} .decades b{display:block;color:var(--ink);font-weight:var(--weight-semibold);}
+  .decades i{display:block;margin:2px auto 4px;max-width:44px;border-radius:6px;background:var(--score-2);} .decades .none i{background:var(--panel-2);border-radius:2px;}
+  .decades + .mediarow{margin-top:4px;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .chips span{padding:7px 12px;border-radius:var(--radius-pill);background:var(--pill);font-size:14px;line-height:18px;font-weight:var(--weight-semibold);} .chips b{margin-left:4px;color:var(--score-3);}
+  .mediapanel h3{margin:12px 0 2px;font-size:14px;font-weight:var(--weight-semibold);}
+  .mediapanel .lead{margin:6px 0 2px;font-size:var(--text-base);line-height:1.45;}
+  .mediarow .value{flex:none;font-size:var(--text-base);font-weight:var(--weight-semibold);white-space:nowrap;color:var(--score-3);}
+  .field select{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;border:2px solid transparent;border-radius:14px;background:var(--panel);font-family:var(--font-sans);font-size:16px;font-weight:var(--weight-medium);color:var(--ink);}
+  .field select:focus{border-color:var(--score-3);outline:none;}
   #mediaResults .row .ph-check-circle{color:var(--score-3);font-size:24px;}
   #mediaResults .hint{margin:12px 0;}
   #mediaOverlay .picker{margin-top:0;}
-  .fieldrow{display:flex;gap:8px;} .fieldrow .field{flex:1;min-width:0;}
+  .fieldrow{display:flex;gap:8px;} #mediaOverlay .fieldrow .field input{padding:0 10px;} .fieldrow .field{flex:1;min-width:0;}
   .credits{display:flex;align-items:center;gap:10px;} .credits svg{flex:none;width:34px;height:34px;fill:#01b4e4;}
 
   /* ---------- Menüs ---------- */
@@ -382,13 +401,13 @@
     </section>
 
     <section class="panel weekpanel">
-      <div class="panelhead"><h2>Habits</h2><button type="button" class="textbtn" onclick="openHabitManager()">Bearbeiten</button></div>
-      <div id="habitList"></div>
+      <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
+      <div id="happinessWeek"></div>
     </section>
 
     <section class="panel weekpanel">
-      <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
-      <div id="happinessWeek"></div>
+      <div class="panelhead"><h2>Habits</h2><button type="button" class="textbtn" onclick="openHabitManager()">Bearbeiten</button></div>
+      <div id="habitList"></div>
     </section>
 
     <section class="panel weekpanel mediapanel">
@@ -454,7 +473,11 @@
       <h1>Medien</h1>
       <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
     </header>
-    <div class="segmented wide" role="group" aria-label="Art">
+    <div class="segmented wide" role="group" aria-label="Ansicht">
+      <button type="button" data-mediaview="items">Sammlung</button>
+      <button type="button" data-mediaview="stats">Auswertung</button>
+    </div>
+    <div class="segmented wide" id="mediaFilters" role="group" aria-label="Art">
       <button type="button" data-filter="all">Alle</button>
       <button type="button" data-filter="book">B&uuml;cher</button>
       <button type="button" data-filter="movie">Filme</button>
@@ -521,6 +544,7 @@
     <label class="field">Name<input id="habitNameInput" type="text" placeholder="z.B. Sport"></label>
     <label class="field">Kategorie<input id="habitCategoryInput" list="categoryList" type="text" placeholder="z.B. Gesundheit"></label>
     <datalist id="categoryList"></datalist>
+    <label class="field">Beim Eintragen verkn&uuml;pfen mit<select id="habitMediaInput"><option value="">Nichts</option><option value="book">Buch</option><option value="movie">Film</option><option value="tv">Serie</option></select></label>
     <div><p class="sheetlabel" style="margin:4px 4px 0">Optionen und Punkte</p><p class="hint" style="margin-top:0">Minuspunkte sind erlaubt, zum Beispiel &minus;1.</p></div>
     <div id="optionsContainer"></div>
     <button type="button" class="btn btn-soft btn-block" onclick="addOptionRow('',1,null)"><i class="ph ph-plus"></i> Option</button>
@@ -914,11 +938,14 @@
     if(state.entries[dateStr][habitId]===optId){
       delete state.entries[dateStr][habitId];
       if(Object.keys(state.entries[dateStr]).length===0) delete state.entries[dateStr];
+      setMediaLink(dateStr, habitId, null);
     } else {
       state.entries[dateStr][habitId]=optId;
+      if(!asksForWork(habitById(habitId), dateStr)) setMediaLink(dateStr, habitId, null);
     }
     scheduleSave();
     renderHeute();
+    if(asksForWork(habitById(habitId), dateStr) && !linkedWork(dateStr, habitId)) openLinkSheet(habitId, dateStr);
   }
 
   const MIN_DAYS_FOR_AVERAGE = 5;
@@ -1066,7 +1093,9 @@
       const picker=isOpen?'<div class="picker" role="group" aria-label="'+escapeHtml(h.name+', '+dayText(dateStr))+'">'+h.options.map(o=>
         '<button type="button" data-key="opt-'+escapeHtml(h.id+'-'+o.id)+'" data-habit="'+escapeHtml(h.id)+'" data-option="'+escapeHtml(o.id)+'" aria-pressed="'+((state.entries[dateStr]||{})[h.id]===o.id)+'">'+escapeHtml(shortOptionLabel(o.label,h.name))+' <small>'+fmtDecimal(pointsOn(o,dateStr))+'</small></button>').join('')+'</div>':'';
       const sum=points.some(p=>p!==null)?'<small>'+fmtDecimal(points.reduce((a,p)=>a+(p||0),0))+'</small>':'';
-      return '<div class="habitrow"><h3><span>'+escapeHtml(h.name)+'</span>'+sum+'</h3><div class="weekcols">'+cells+'</div>'+picker+'</div>';
+      const work=linkedWork(dateStr,h.id);
+      const link=asksForWork(h,dateStr)?'<button type="button" class="worklink" data-key="link-'+escapeHtml(h.id)+'" data-link="'+escapeHtml(h.id)+'"'+(work?' aria-label="'+escapeHtml(work.title)+' ändern"':'')+'>'+(work?escapeHtml(work.title):MEDIA_TYPES[linkType(h)][0]+' wählen')+'</button>':'';
+      return '<div class="habitrow"><h3><span>'+escapeHtml(h.name)+'</span>'+sum+link+'</h3><div class="weekcols">'+cells+'</div>'+picker+'</div>';
     }).join('');
   }
 
@@ -1108,8 +1137,8 @@
     renderDayScore(dateStr);
     renderScoreDistribution(dateStr);
     renderTrend(dateStr, block);
-    renderHabitRows(dateStr, block);
     renderHappinessWeek(dateStr, block);
+    renderHabitRows(dateStr, block);
     renderMediaToday(dateStr);
     if(focusKey){
       const el=[...document.querySelectorAll('#screen-heute [data-key]')].find(e=>e.dataset.key===focusKey);
@@ -1122,6 +1151,7 @@
     if(!btn) return;
     if(btn.dataset.view){ trendView=btn.dataset.view; openCell=null; renderHeute(); }
     else if(btn.dataset.step) stepTrend(Number(btn.dataset.step));
+    else if(btn.dataset.link) openLinkSheet(btn.dataset.link, fmtDate(currentDate));
     else if(btn.dataset.cell) tapCell(btn.dataset.cell, btn.dataset.habit);
     else if(btn.dataset.date) jumpToDate(btn.dataset.date);
     else if(btn.dataset.happiness){ openCell=null; setHappiness(fmtDate(currentDate), Number(btn.dataset.happiness)); }
@@ -1607,6 +1637,7 @@
       : JSON.parse(JSON.stringify(habitById(id)));
     document.getElementById('habitNameInput').value=h.name;
     document.getElementById('habitCategoryInput').value=h.category||'';
+    document.getElementById('habitMediaInput').value=linkType(h);
     populateCategoryList();
     const container=document.getElementById('optionsContainer');
     container.innerHTML='';
@@ -1688,11 +1719,14 @@
   }
 
   function commitHabit(habitId, name, category, options){
+    let media=document.getElementById('habitMediaInput').value;
+    // Ohne eigene Wahl gilt bei neuen Habits die Vermutung aus dem Namen
+    if(!habitId && !media) media=linkType({name});
     if(habitId){
       const h=habitById(habitId);
-      h.name=name; h.category=category; h.options=options;
+      h.name=name; h.category=category; h.options=options; h.media=media;
     } else {
-      state.habits.push({id:genId('h'), name, category, options});
+      state.habits.push({id:genId('h'), name, category, options, media});
     }
     scheduleSave();
     closeHabitForm();
@@ -1712,7 +1746,7 @@
   }
 
   function resetAllData(){
-    state={habits:[],entries:{},happiness:{},media:[]};
+    state={habits:[],entries:{},happiness:{},media:[],mediaLog:{}};
     scheduleSave();
     closeAccountOverlay();
     render();
@@ -1720,11 +1754,12 @@
   }
 
   /* ---------- Bücher, Filme, Serien ----------
-     state.media: [{id, type:'book'|'movie'|'tv', title, by, year, cover, ref, status:'want'|'running'|'done', start, end, rating}]
+     state.media: [{id, type:'book'|'movie'|'tv', title, by, year, cover, ref, status:'want'|'running'|'done', start, end, rating, info}]
+     info: {genres, pages, minutes, episodes, countries, average} aus Open Library oder TMDB, average auf der Skala bis 10. Fehlt info, wird es nachgeladen.
      Medien geben keine Punkte und zählen nicht als Eintrag für den Tag. */
   const MEDIA_TYPES={ book:['Buch','Bücher'], movie:['Film','Filme'], tv:['Serie','Serien'] };
-  let mediaFilter='all';
-  let mediaForm=null;   // {id|null, type, date, work, status, start, end, rating}
+  let mediaFilter='all', mediaView='items', mediaYear=null; // mediaYear: Jahr als Text oder 'all'
+  let mediaForm=null;   // {id|null, type, date, work, status, start, end, rating} und die Felder aus mediaFields
   let mediaSearchTimer=null, mediaSearchNo=0;
 
   function mediaCount(items){
@@ -1742,11 +1777,15 @@
     return '<div class="mediarow"><button type="button" class="open" onclick="openMediaSheet(\''+m.id+'\',\''+date+'\')">'+coverHtml(m)+'<span class="grow">'+escapeHtml(m.title)+'<small>'+escapeHtml(sub)+'</small><small>'+line+'</small></span></button>'+end+'</div>';
   }
 
+  function daysText(m, until){
+    const n=linkedDays(m.id, until);
+    return n && m.type!=='movie' ? ', an '+n+(n===1?' Tag ':' Tagen ')+(m.type==='book'?'gelesen':'gesehen') : '';
+  }
   /* Heute: was an diesem Tag lief und was an ihm beendet wurde */
   function renderMediaToday(dateStr){
     const running=state.media.filter(m=>m.status!=='want' && m.start && m.start<=dateStr && !(m.end && m.end<=dateStr));
     const done=state.media.filter(m=>m.status==='done' && m.end===dateStr);
-    document.getElementById('mediaToday').innerHTML=running.map(m=>mediaRow(m,(m.start===dateStr?'An diesem Tag angefangen':'Läuft seit '+mediaDay(m.start)),dateStr,m.status==='running')).join('')
+    document.getElementById('mediaToday').innerHTML=running.map(m=>mediaRow(m,(m.start===dateStr?'An diesem Tag angefangen':'Läuft seit '+mediaDay(m.start))+daysText(m,dateStr),dateStr,m.status==='running')).join('')
       +done.map(m=>mediaRow(m,'An diesem Tag beendet',dateStr,false)).join('');
   }
 
@@ -1759,7 +1798,9 @@
   }
 
   function renderMedien(){
+    document.querySelectorAll('#screen-medien [data-mediaview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mediaview===mediaView));
     document.querySelectorAll('#screen-medien [data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===mediaFilter));
+    if(mediaView==='stats'){ renderMediaStats(); return; }
     const today=fmtDate(new Date());
     const items=state.media.filter(m=>mediaFilter==='all'||m.type===mediaFilter);
     const running=items.filter(m=>m.status==='running').sort((a,b)=>b.start.localeCompare(a.start));
@@ -1770,32 +1811,117 @@
     const years=[...new Set(done.map(m=>m.end.slice(0,4)))];
     document.getElementById('mediaLists').innerHTML=
       panel('Läuft','<button type="button" class="textbtn" onclick="openMediaSheet(null,\''+today+'\')">Hinzufügen</button>',
-        running.length?running.map(m=>mediaRow(m,'Seit '+mediaDay(m.start),today,true)).join(''):'<p class="emptytext">'+(items.length?'Gerade läuft nichts.':'Noch nichts eingetragen. Tippe auf „Hinzufügen“ und suche einen Titel.')+'</p>')
+        running.length?running.map(m=>mediaRow(m,'Seit '+mediaDay(m.start)+daysText(m,today),today,true)).join(''):'<p class="emptytext">'+(items.length?'Gerade läuft nichts.':'Noch nichts eingetragen. Tippe auf „Hinzufügen“ und suche einen Titel.')+'</p>')
       +(want.length?panel('Merkliste','<span class="avg">'+want.length+'</span>',grid(want,m=>MEDIA_TYPES[m.type][0])):'')
       +years.map(y=>{ const list=done.filter(m=>m.end.startsWith(y)); return panel('Beendet '+y,'<span class="avg">'+mediaCount(list)+'</span>',grid(list,m=>(m.rating?'<b>'+Number(m.rating)+'</b>, ':'')+parseDate(m.end).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))); }).join('');
   }
   document.getElementById('screen-medien').addEventListener('click', e=>{
-    const btn=e.target.closest('[data-filter]');
-    if(btn){ mediaFilter=btn.dataset.filter; renderMedien(); }
+    const btn=e.target.closest('[data-filter],[data-mediaview],[data-mediayear]');
+    if(!btn) return;
+    if(btn.dataset.filter) mediaFilter=btn.dataset.filter;
+    else if(btn.dataset.mediaview){ mediaView=btn.dataset.mediaview; if(mediaView==='stats') fillMediaInfo(); }
+    else mediaYear=btn.dataset.mediayear;
+    renderMedien();
   });
 
+  /* Länge: bei Büchern Seiten, bei Filmen Minuten, bei Serien Folgen */
+  const MEDIA_LENGTH={ book:['pages','Seiten'], movie:['minutes','Minuten'], tv:['episodes','Folgen'] };
+  const MEDIA_BY={ book:'Autor oder Autorin', movie:'Regie', tv:'Von' };
+  function mediaFields(type, w){
+    const info=w.info||{}, genre=(info.genres||[])[0]||'';
+    return { title:w.title||'', by:w.by||'', year:w.year||'', genre, length:info[MEDIA_LENGTH[type][0]]||'' };
+  }
+  /* Namen, die für diese Art schon eingetragen sind */
+  function knownNames(type){
+    return [...new Set(state.media.filter(m=>m.type===type).flatMap(m=>(m.by||'').split(', ')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+  }
+  /* ---------- Habits mit Titeln verknüpfen ----------
+     habit.media: 'book'|'movie'|'tv' oder '' für nichts. Fehlt es, entscheidet der Name, zum Beispiel „Lesen“.
+     state.mediaLog: { '2026-12-29': { habitId: mediaId } } */
+  function linkType(h){
+    if(h.media!==undefined) return h.media;
+    return /\b(ge)?lesen\b|\bb(uch|ücher)\b/i.test(h.name)?'book':/\b(filme?|kino)\b/i.test(h.name)?'movie':/\bserien?\b/i.test(h.name)?'tv':'';
+  }
+  /* Bei mehreren Optionen fragt die App nur bei Pluspunkten, also nicht bei „Nicht gelesen“. */
+  function asksForWork(h, dateStr){
+    if(!h || !linkType(h)) return false;
+    const opt=h.options.find(o=>o.id===(state.entries[dateStr]||{})[h.id]);
+    return !!opt && (h.options.length===1 || pointsOn(opt,dateStr)>0);
+  }
+  function linkedWork(dateStr, habitId){
+    const id=((state.mediaLog||{})[dateStr]||{})[habitId];
+    return id ? state.media.find(m=>m.id===id) || null : null;
+  }
+  function setMediaLink(dateStr, habitId, mediaId){
+    if(!state.mediaLog) state.mediaLog={};
+    const day={ ...state.mediaLog[dateStr] };
+    if(mediaId) day[habitId]=mediaId; else delete day[habitId];
+    if(Object.keys(day).length) state.mediaLog[dateStr]=day; else delete state.mediaLog[dateStr];
+  }
+  function linkedDays(mediaId, until){
+    return Object.keys(state.mediaLog||{}).filter(d=>d<=until && Object.values(state.mediaLog[d]).includes(mediaId)).length;
+  }
+  function openLinkSheet(habitId, dateStr){
+    openMediaSheet(null, dateStr, false, { habitId, date:dateStr, type:linkType(habitById(habitId)) });
+  }
+  function finishLink(mediaId){
+    const link=mediaForm.link;
+    setMediaLink(link.date, link.habitId, mediaId);
+    scheduleSave();
+    closeMediaSheet();
+    render();
+  }
+
+  /* Gemerkte und laufende Titel, die beim Hinzufügen direkt zur Wahl stehen. Beim Verknüpfen auch solche, die an dem Tag liefen. */
+  function openWorks(type, query){
+    const q=(query||'').toLowerCase();
+    return state.media.filter(m=>m.type===type && (m.status!=='done' || ranOnLinkDay(m)) && (!q || (m.title+' '+(m.by||'')).toLowerCase().includes(q)))
+      .sort((a,b)=>(a.status==='running'?0:1)-(b.status==='running'?0:1));
+  }
+  function ranOnLinkDay(m){
+    const link=mediaForm && mediaForm.link;
+    return !!link && m.status==='done' && m.end>=link.date && (m.start||m.end)<=link.date;
+  }
+  function openWorksHtml(type, query){
+    return openWorks(type,query).map(m=>'<button type="button" class="row" data-pick="'+escapeHtml(m.id)+'">'+coverHtml(m)+'<span class="grow">'+escapeHtml(m.title)+'<small>'+(m.status==='running'?'Läuft seit '+mediaDay(m.start):m.status==='done'?'Beendet am '+mediaDay(m.end):'Auf deiner Merkliste')+'</small></span><i class="ph ph-caret-right end"></i></button>').join('');
+  }
+  function showOpenWorks(){
+    const box=document.getElementById('mediaResults'), html=openWorksHtml(mediaForm.type);
+    box.style.display=html?'':'none';
+    box.innerHTML=html;
+  }
+  /* Gemerktes wird zu „Angefangen“, ein Film gleich zu „Beendet“ */
+  function pickOpenWork(id){
+    const m=state.media.find(x=>x.id===id), date=mediaForm.date, link=mediaForm.link;
+    if(link && (m.status==='done' || (m.status==='running' && m.type!=='movie'))){
+      if(m.status==='running' && link.date<m.start) m.start=link.date;
+      finishLink(id);
+      showToast(m.title+' verknüpft.');
+      return;
+    }
+    openMediaSheet(id, date, false, link);
+    if(m.type==='movie') setMediaStatus('done');
+    else if(m.status==='want') setMediaStatus('running');
+  }
+
   /* date: Tag, der für Start und Ende vorgeschlagen wird. finish: gleich auf „Beendet“ stellen */
-  function openMediaSheet(id, date, finish){
+  function openMediaSheet(id, date, finish, link){
     const m=id && state.media.find(x=>x.id===id);
     const today=fmtDate(new Date());
     if(date>today) date=today;
-    mediaForm=m ? {id, type:m.type, date, work:m, status:finish?'done':m.status, start:m.start||'', end:m.end||(finish?date:''), rating:m.rating||null}
-      : {id:null, type:mediaFilter==='all'||activeTab!=='medien'?'book':mediaFilter, date, work:null, status:activeTab==='medien'?'want':'running', start:'', end:'', rating:null};
-    document.getElementById('mediaFormTitle').textContent=m?m.title:'Hinzufügen';
-    document.getElementById('mediaTypes').style.display=m?'none':'';
+    mediaForm=m ? {id, type:m.type, date, work:m, status:finish?'done':m.status, start:m.start||'', end:m.end||(finish?date:''), rating:m.rating||null, ...mediaFields(m.type,m)}
+      : {id:null, type:link?link.type:mediaFilter==='all'||activeTab!=='medien'?'book':mediaFilter, date, work:null, status:activeTab==='medien'?'want':'running', start:'', end:'', rating:null, ...mediaFields('book',{})};
+    mediaForm.link=link||null;
+    document.getElementById('mediaFormTitle').textContent=m?m.title:link?{book:'Welches Buch?',movie:'Welcher Film?',tv:'Welche Serie?'}[link.type]:'Hinzufügen';
+    document.getElementById('mediaTypes').style.display=m||link?'none':'';
     document.getElementById('mediaSearchField').style.display=m?'none':'';
     document.getElementById('mediaQuery').value='';
-    document.getElementById('mediaResults').style.display='none';
+    if(m) document.getElementById('mediaResults').style.display='none'; else showOpenWorks();
     mediaSearchNo++; clearTimeout(mediaSearchTimer);
     renderMediaTypes();
     renderMediaDetails();
     document.getElementById('mediaOverlay').classList.add('open');
-    if(!m) document.getElementById('mediaQuery').focus();
+    if(!m && !openWorks(mediaForm.type).length) document.getElementById('mediaQuery').focus();
   }
   function closeMediaSheet(){ mediaSearchNo++; clearTimeout(mediaSearchTimer); document.getElementById('mediaOverlay').classList.remove('open'); }
 
@@ -1803,9 +1929,168 @@
     document.querySelectorAll('#mediaTypes [data-type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===mediaForm.type));
   }
 
+  /* Open Library kennt nur freie Schlagworte. Das Genre mit den meisten Treffern gewinnt, bei Gleichstand das frühere. */
+  const BOOK_GENRES=[
+    ['Science-Fiction',/science[ -]fiction|dystop|cyberpunk/i], ['Fantasy',/fantasy|wizard|magic|magie/i], ['Krimi',/myster|detective|crime|krimi|murder|police/i],
+    ['Thriller',/thriller|suspense/i], ['Horror',/horror/i], ['Romantik',/romance|love stories|liebesroman/i], ['Historisch',/historical/i], ['Krieg',/\bwar\b|weltkrieg/i],
+    ['Komödie',/humou?r|comedy|satire/i], ['Abenteuer',/adventure|abenteuer/i], ['Biografie',/biograph|memoir|autobiogra/i], ['Geschichte',/world history|^history$|civilization|geschichte/i],
+    ['Ratgeber',/self-help|self-actualization|personal growth|habit|ratgeber/i], ['Sachbuch',/non-?fiction|science \/|business|economics|psychology|philosophy|politic/i], ['Comic',/comic|graphic novel|manga/i]
+  ];
+  const BOOK_GENRE_NAMES=['Roman',...BOOK_GENRES.map(g=>g[0])].sort((a,b)=>a.localeCompare(b,'de'));
+  function bookGenre(subjects){
+    const list=(subjects||[]).filter(t=>!/^(nyt|award|reading level|series):?/i.test(t));
+    const isFiction=list.some(t=>/\bfiction\b|^roman$|novel/i.test(t.replace(/non-?fiction/i,'')));
+    const factual=['Biografie','Geschichte','Ratgeber','Sachbuch'];
+    let best=null, most=0;
+    BOOK_GENRES.forEach(([name,re])=>{
+      if(isFiction && factual.includes(name)) return;
+      const n=list.filter(t=>re.test(t)).length;
+      if(n>most){ best=name; most=n; }
+    });
+    return best || (isFiction?'Roman':null);
+  }
+  function bookInfo(d){
+    const genre=bookGenre(d.subject);
+    return { pages:d.number_of_pages_median||null, genres:genre?[genre]:[], average:(d.ratings_count||0)>=5?round1(d.ratings_average*2):null };
+  }
+
+  /* Titel, die vor der Auswertung eingetragen wurden, bekommen ihre Angaben nachträglich. Schlägt es fehl, folgt der nächste Versuch beim nächsten Öffnen der Auswertung. */
+  let mediaInfoLoading=false;
+  async function fillMediaInfo(){
+    if(mediaInfoLoading) return;
+    mediaInfoLoading=true;
+    const userId=currentUser && currentUser.id;
+    const missing=state.media.filter(m=>m.ref && !m.info);
+    const books=[...new Set(missing.filter(m=>/^ol:\/works\/\w+$/.test(m.ref)).map(m=>m.ref))], screens=[...new Set(missing.filter(m=>m.ref.startsWith('tmdb:')).map(m=>m.ref))];
+    const infos={}, chunks=(list,n)=>Array.from({length:Math.ceil(list.length/n)},(_,i)=>list.slice(i*n,i*n+n));
+    const jobs=[
+      (async()=>{ for(const part of chunks(books,20)){
+        const params=new URLSearchParams({ q:'key:('+part.map(r=>'"'+r.slice(3)+'"').join(' OR ')+')', limit:'20', fields:'key,number_of_pages_median,ratings_average,ratings_count,subject' });
+        const res=await fetch('https://openlibrary.org/search.json?'+params);
+        if(!res.ok) throw new Error('Open Library: '+res.status);
+        ((await res.json()).docs||[]).forEach(d=>infos['ol:'+d.key]=bookInfo(d));
+      } })(),
+      (async()=>{ for(const part of chunks(screens,20)){
+        const { data, error }=await sb.functions.invoke('media-search',{ body:{ refs:part } });
+        if(error) throw error;
+        Object.assign(infos, data.infos||{});
+      } })()
+    ];
+    (await Promise.allSettled(jobs)).forEach(r=>{ if(r.status==='rejected') console.error('Angaben nachladen fehlgeschlagen', r.reason); });
+    mediaInfoLoading=false;
+    if(!Object.keys(infos).length || !currentUser || currentUser.id!==userId || loadedUserId!==userId) return;
+    state.media.forEach(m=>{ if(!m.info && infos[m.ref]) m.info=infos[m.ref]; });
+    scheduleSave();
+    if(activeTab==='medien') renderMedien();
+  }
+
+  /* ---------- Auswertung: nur beendete Titel, jeder Bereich erst ab genug Daten ---------- */
+  const GENRE_ALIAS={ 'Science Fiction':'Science-Fiction', 'Sci-Fi & Fantasy':'Science-Fiction', 'Action & Adventure':'Action', 'War & Politics':'Krieg', 'Kriegsfilm':'Krieg', 'Liebesfilm':'Romantik', 'Dokumentarfilm':'Dokumentation', 'Historie':'Historisch', 'TV-Film':null };
+  function fmtInt(n){ return Math.round(n).toLocaleString('de-DE'); }
+  function fmtMinutes(min){ const h=Math.floor(min/60), m=min%60; return (h?h+' Std. ':'')+(m||!h?m+' Min.':''); }
+  function countBy(items, keysOf){
+    const map=new Map();
+    items.forEach(m=>new Set(keysOf(m)).forEach(k=>{ if(k) map.set(k,[...(map.get(k)||[]),m]); }));
+    return [...map].sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0],'de'));
+  }
+  function statBars(rows){ // [{name, value, note}]
+    const max=Math.max(...rows.map(r=>r.value));
+    return rows.map(r=>'<div class="statbar"><span class="name">'+escapeHtml(r.name)+'</span><span class="track"><i style="width:'+(82*r.value/max).toFixed(1)+'%"></i>'+r.value+'</span><small>'+(r.note||'')+'</small></div>').join('');
+  }
+  function statRow(m, label, value){
+    return '<div class="mediarow"><button type="button" class="open" onclick="openMediaSheet(\''+m.id+'\',\''+fmtDate(new Date())+'\')">'+coverHtml(m)+'<span class="grow"><small>'+label+'</small>'+escapeHtml(m.title)+'</span></button><span class="value">'+value+'</span></div>';
+  }
+
+  function renderMediaStats(){
+    const today=fmtDate(new Date()), thisYear=today.slice(0,4);
+    const finished=state.media.filter(m=>m.status==='done' && m.end && (mediaFilter==='all'||m.type===mediaFilter));
+    const years=[...new Set([...finished.map(m=>m.end.slice(0,4)),thisYear])].sort();
+    if(mediaYear===null || (mediaYear!=='all' && !years.includes(mediaYear))) mediaYear=finished.some(m=>m.end.startsWith(thisYear)) || !finished.length ? thisYear : years[years.length-2];
+    const all=mediaYear==='all', pos=years.indexOf(mediaYear);
+    const items=finished.filter(m=>all||m.end.startsWith(mediaYear)).sort((a,b)=>b.end.localeCompare(a.end));
+    const books=items.filter(m=>m.type==='book'), films=items.filter(m=>m.type==='movie'), series=items.filter(m=>m.type==='tv');
+    const info=m=>m.info||{}, sum=(list,f)=>list.reduce((a,m)=>a+(f(m)||0),0);
+    const top=(list,f)=>list.reduce((a,m)=>a===null||f(m)>f(a)?m:a,null);
+    const out=[]; let hidden=false;
+    const panel=(ok,title,right,body)=>{ if(ok) out.push('<section class="panel mediapanel"><div class="panelhead"><h2>'+title+'</h2><span class="avg">'+right+'</span></div>'+body()+'</section>'); else hidden=true; };
+
+    const arrow=(dir,label)=>{ const y=years[pos+dir]; return '<button type="button" class="iconbtn" aria-label="'+label+'" '+(y?'data-mediayear="'+y+'"':'disabled')+'><i class="ph ph-caret-'+(dir<0?'left':'right')+'"></i></button>'; };
+    const nav='<div class="rbperiod medianav"><div><h2>'+(all?'Alle Jahre':mediaYear)+'</h2></div><button type="button" class="textbtn" data-mediayear="'+(all?years[years.length-1]:'all')+'">'+(all?'Nach Jahr':'Alle Jahre')+'</button>'+(all?'':'<div style="display:flex">'+arrow(-1,'Jahr davor')+arrow(1,'Jahr danach')+'</div>')+'</div>';
+
+    const tile=(list,type,extra)=>list.length?'<div class="rbtile"><b>'+list.length+'</b><small>'+MEDIA_TYPES[type][list.length===1?0:1]+(extra?', '+extra:'')+'</small></div>':'';
+    const pages=sum(books,m=>info(m).pages), minutes=sum(films,m=>info(m).minutes), episodes=sum(series,m=>info(m).episodes);
+    const hours=minutes<120?[minutes,'Minuten']:[fmtInt(minutes/60),'Stunden'], epis=[fmtInt(episodes),episodes===1?'Folge':'Folgen'], meanRating=meanOf(items.map(m=>m.rating||null));
+    const fact=(value,label)=>'<div class="rbtile"><b>'+value+'</b><small>'+label+'</small></div>';
+    const amount=mediaFilter==='book'?pages&&[fmtInt(pages),'Seiten']:mediaFilter==='movie'?minutes&&hours:episodes&&epis;
+    const tiles=mediaFilter==='all'
+      ? tile(books,'book',pages?fmtInt(pages)+' Seiten':'')+tile(films,'movie',minutes?hours.join(' '):'')+tile(series,'tv',episodes?epis.join(' '):'')
+      : items.length ? tile(items,mediaFilter,'')+(amount?fact(amount[0],amount[1]):'')+(meanRating===null?'':fact('Ø '+fmtPlain(meanRating),'Bewertung')) : '';
+
+    // Genres
+    const withGenre=items.filter(m=>(info(m).genres||[]).length);
+    panel(withGenre.length>=3,'Genres','Anzahl und Bewertung',()=>statBars(countBy(withGenre,m=>info(m).genres.map(g=>g in GENRE_ALIAS?GENRE_ALIAS[g]:g)).slice(0,6).map(([name,list])=>{
+      const mean=meanOf(list.map(m=>m.rating||null));
+      return { name, value:list.length, note:mean===null?'':'Ø '+fmtPlain(mean) };
+    })));
+
+    // Lesezeit
+    const days=m=>Math.round((parseDate(m.end)-parseDate(m.start))/DAY_MS)+1;
+    const timed=books.filter(m=>m.start), paced=timed.filter(m=>info(m).pages);
+    if(mediaFilter==='all'||mediaFilter==='book') panel(timed.length>=2,'Lesezeit','',()=>{
+      const mean=Math.round(sum(timed,days)/timed.length), slow=top(timed,days), fast=top(timed,m=>-days(m)), fmt=n=>n+(n===1?' Tag':' Tage');
+      return '<p class="lead">Im Schnitt brauchst du <b>'+fmt(mean)+'</b> für ein Buch'+(paced.length?', das sind rund <b>'+fmtInt(sum(paced,m=>info(m).pages)/sum(paced,days))+' Seiten am Tag</b>':'')+'.</p>'
+        +(days(slow)!==days(fast)?statRow(fast,'Am schnellsten',fmt(days(fast)))+statRow(slow,'Am längsten',fmt(days(slow))):'');
+    });
+
+    // Rekorde
+    const paged=books.filter(m=>info(m).pages), lengthy=films.filter(m=>info(m).minutes), rated=items.filter(m=>m.rating);
+    const records=(paged.length>=2?statRow(top(paged,m=>info(m).pages),'Längstes Buch',fmtInt(info(top(paged,m=>info(m).pages)).pages)+' Seiten')+statRow(top(paged,m=>-info(m).pages),'Kürzestes Buch',fmtInt(info(top(paged,m=>-info(m).pages)).pages)+' Seiten'):'')
+      +(lengthy.length>=2?statRow(top(lengthy,m=>info(m).minutes),'Längster Film',fmtMinutes(info(top(lengthy,m=>info(m).minutes)).minutes)):'')
+      +(rated.length>=3?statRow(top(rated,m=>m.rating),'Beste Bewertung',top(rated,m=>m.rating).rating):'');
+    panel(records,'Rekorde','',()=>records);
+
+    // Am häufigsten
+    const frequent=(list,label)=>countBy(list,m=>(m.by||'').split(', ')).filter(([,l])=>l.length>=2).slice(0,2).map(([name,l])=>'<div class="mediarow"><span class="grow" style="font-weight:var(--weight-semibold)"><small>'+label+'</small>'+escapeHtml(name)+'</span><span class="value">'+mediaCount(l)+'</span></div>').join('');
+    const often=frequent(books,'Autor oder Autorin')+frequent(films,'Regie')+frequent(series,'Serien von');
+    panel(often,'Am häufigsten','',()=>often);
+
+    // Du und die anderen
+    const compared=rated.filter(m=>info(m).average), gap=m=>round1(m.rating-info(m).average);
+    panel(compared.length>=3,'Du und die anderen','',()=>{
+      const mean=round1(sum(compared,gap)/compared.length), up=top(compared,gap), down=top(compared,m=>-gap(m)), value=m=>m.rating+' statt '+fmtPlain(info(m).average);
+      return '<p class="lead">'+(mean===0?'Du bewertest im Schnitt etwa wie andere.':'Du bewertest im Schnitt <b>'+fmtPlain(Math.abs(mean))+(Math.abs(mean)===1?' Punkt ':' Punkte ')+(mean>0?'besser':'strenger')+'</b> als andere.')+'</p>'
+        +(gap(up)>0?statRow(up,'Gefiel dir besser',value(up)):'')+(gap(down)<0?statRow(down,'Gefiel dir weniger',value(down)):'');
+    });
+
+    // Zeitreise
+    const dated=items.filter(m=>/^\d{4}$/.test(m.year||'')), placed=items.filter(m=>(info(m).countries||[]).length);
+    panel(dated.length>=3,'Zeitreise','Erscheinungsjahr',()=>{
+      const old=top(dated,m=>-m.year), young=top(dated,m=>Number(m.year)), decade=m=>Math.floor(m.year/10)*10;
+      const counts=new Map(countBy(dated,m=>[String(decade(m))]).map(([d,l])=>[Number(d),l.length])), max=Math.max(...counts.values());
+      // Lücken zeigen, solange alles in acht Spalten passt
+      let list=Array.from({length:(decade(young)-decade(old))/10+1},(_,i)=>decade(old)+i*10);
+      if(list.length>8) list=list.filter(d=>counts.has(d)).slice(-8);
+      return '<div class="decades">'+list.map(d=>{ const n=counts.get(d)||0; return '<div class="'+(n?'':'none')+'"><b>'+(n||'')+'</b><i style="height:'+(n?Math.round(10+54*n/max):3)+'px"></i>'+d+'</div>'; }).join('')+'</div>'
+        +(old.year!==young.year?statRow(old,'Ältester Titel',old.year)+statRow(young,'Neuester Titel',young.year):'');
+    });
+    if(mediaFilter!=='book') panel(placed.length>=3,'Länder',mediaFilter==='all'?'Filme und Serien':'',()=>{
+      const names=new Intl.DisplayNames(['de'],{type:'region'});
+      const country=c=>{ if(c==='US') return 'USA'; if(c==='GB') return 'Großbritannien'; try{ return names.of(c); }catch(e){ return c; } };
+      return '<div class="chips">'+countBy(placed,m=>info(m).countries.map(country)).slice(0,10).map(([name,l])=>'<span>'+escapeHtml(name)+' <b>'+l.length+'</b></span>').join('')+'</div>';
+    });
+
+    // Happiness an Filmtagen
+    const filmDays=new Set(films.map(m=>m.end)), happy={ with:[], without:[] };
+    Object.keys(state.happiness||{}).filter(d=>d<=today && (all||d.startsWith(mediaYear))).forEach(d=>happy[filmDays.has(d)?'with':'without'].push(happinessScore(d)));
+    if(mediaFilter==='all'||mediaFilter==='movie') panel(happy.with.length>=3 && happy.without.length>=3,'Happiness an Filmtagen','',()=>'<p class="lead">An Tagen mit Film lag deine Happiness bei <b>'+fmtPlain(meanOf(happy.with))+'</b>, sonst bei <b>'+fmtPlain(meanOf(happy.without))+'</b>.</p><p class="hint" style="margin:0">'+happy.with.length+' Filmtage, '+happy.without.length+' andere Tage</p>');
+
+    document.getElementById('mediaLists').innerHTML=nav+(tiles?'<div class="rbtiles mediatiles">'+tiles+'</div>':'')+out.join('')
+      +(items.length?(hidden?'<p class="hint" style="text-align:center">Weitere Auswertungen erscheinen, sobald genug Titel beendet sind.</p>':''):'<p class="emptytext">Hier ist noch nichts beendet.</p>');
+  }
+
   /* ---------- Suche: Bücher direkt bei Open Library, Filme und Serien über die Supabase-Funktion ---------- */
   async function searchBooks(query){
-    const params=new URLSearchParams({ q:query, lang:'de', limit:'8', fields:'key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.cover_i,editions.language' });
+    const params=new URLSearchParams({ q:query, lang:'de', limit:'8', fields:'key,title,author_name,first_publish_year,cover_i,number_of_pages_median,ratings_average,ratings_count,subject,editions,editions.title,editions.cover_i,editions.language' });
     const res=await fetch('https://openlibrary.org/search.json?'+params);
     if(!res.ok) throw new Error('Open Library: '+res.status);
     return ((await res.json()).docs||[]).map(d=>{
@@ -1813,7 +2098,7 @@
       const ed=d.editions && d.editions.docs && d.editions.docs[0];
       const german=ed && (ed.language||[]).includes('ger') ? ed : null;
       const cover=(german && german.cover_i) || d.cover_i;
-      return { ref:'ol:'+d.key, title:(german && german.title) || d.title, by:(d.author_name||[]).slice(0,2).join(', '), year:String(d.first_publish_year||''), cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-M.jpg':null };
+      return { ref:'ol:'+d.key, title:(german && german.title) || d.title, by:(d.author_name||[]).slice(0,2).join(', '), year:String(d.first_publish_year||''), cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-M.jpg':null, info:bookInfo(d) };
     });
   }
   async function searchScreen(type, query){
@@ -1828,7 +2113,7 @@
     const no=++mediaSearchNo, query=document.getElementById('mediaQuery').value.trim();
     mediaForm.work=null;
     renderMediaDetails();
-    if(query.length<2){ document.getElementById('mediaResults').style.display='none'; return; }
+    if(query.length<2){ showOpenWorks(); return; }
     showMediaResults([], query, 'Suche läuft …');
     mediaSearchTimer=setTimeout(async ()=>{
       const type=mediaForm.type;
@@ -1849,20 +2134,39 @@
     const box=document.getElementById('mediaResults');
     mediaResults=[...results, { ref:null, title:query, by:'', year:'', cover:null }];
     box.style.display='';
-    box.innerHTML=(note?'<p class="hint">'+note+'</p>':'')+mediaResults.map((r,i)=>'<button type="button" class="row" data-result="'+i+'">'+
+    box.innerHTML=openWorksHtml(mediaForm.type,query)+(note?'<p class="hint">'+note+'</p>':'')+mediaResults.map((r,i)=>'<button type="button" class="row" data-result="'+i+'">'+
       (r.ref ? coverHtml({...r,type:mediaForm.type})+'<span class="grow">'+escapeHtml(r.title)+'<small>'+escapeHtml([r.year,r.by].filter(Boolean).join(', '))+'</small></span>'
-             : '<i class="ph ph-pencil-simple"></i><span class="grow">„'+escapeHtml(query)+'“ ohne Suche eintragen</span>')+'</button>').join('');
+             : '<i class="ph ph-pencil-simple"></i><span class="grow">„'+escapeHtml(query)+'“ selbst eintragen</span>')+'</button>').join('');
+  }
+
+  /* Selbst eingetragene Titel haben alle Felder, Bücher aus der Suche nur Genre und Seiten. Filme und Serien aus der Suche sind vollständig. */
+  const SCREEN_GENRE_NAMES=['Abenteuer','Action','Animation','Dokumentation','Drama','Familie','Fantasy','Historisch','Horror','Komödie','Krieg','Krimi','Musik','Mystery','Romantik','Science-Fiction','Thriller','Western'];
+  function workFieldsHtml(){
+    const f=mediaForm, manual=!f.work.ref;
+    if(!manual && f.type!=='book') return '';
+    const names=f.type==='book'?BOOK_GENRE_NAMES:SCREEN_GENRE_NAMES;
+    const number=(key,label)=>'<label class="field">'+label+'<input type="number" inputmode="numeric" min="1" data-form-field="'+key+'" value="'+escapeHtml(f[key])+'"></label>';
+    return (manual?'<label class="field">Titel<input type="text" autocomplete="off" data-form-field="title" value="'+escapeHtml(f.title)+'"></label>'+
+      '<label class="field">'+MEDIA_BY[f.type]+'<input type="text" autocomplete="off" list="mediaNames" data-form-field="by" value="'+escapeHtml(f.by)+'"></label>'+
+      '<datalist id="mediaNames">'+knownNames(f.type).map(n=>'<option value="'+escapeHtml(n)+'">').join('')+'</datalist>':'')+
+      '<div class="fieldrow"><label class="field">Genre<select data-form-field="genre"><option value="">Offen</option>'+[...new Set([...names,f.genre].filter(Boolean))].map(g=>'<option'+(g===f.genre?' selected':'')+'>'+escapeHtml(g)+'</option>').join('')+'</select></label>'+
+      number('length',MEDIA_LENGTH[f.type][1])+(manual?number('year','Jahr'):'')+'</div>';
   }
 
   function renderMediaDetails(){
     const f=mediaForm, box=document.getElementById('mediaDetails');
-    if(!f.work){ box.innerHTML=''; return; }
+    if(!f.work){
+      const linked=f.link && linkedWork(f.link.date,f.link.habitId);
+      box.innerHTML=f.link?'<button type="button" class="btn btn-soft btn-block" style="color:var(--score-3)" onclick="'+(linked?'finishLink(null)':'closeMediaSheet()')+'">'+(linked?'Verknüpfung entfernen':'Ohne Angabe')+'</button>':'';
+      return;
+    }
     const today=fmtDate(new Date());
     const seg=[['want','Merken'],['running','Angefangen'],['done','Beendet']].map(([v,t])=>'<button type="button" data-status="'+v+'" aria-pressed="'+(f.status===v)+'">'+t+'</button>').join('');
-    const dateField=(key,label)=>'<label class="field">'+label+'<input type="date" data-date-field="'+key+'" max="'+today+'" value="'+escapeHtml(f[key])+'"></label>';
+    const dateField=(key,label)=>'<label class="field">'+label+'<input type="date" data-form-field="'+key+'" max="'+today+'" value="'+escapeHtml(f[key])+'"></label>';
     box.innerHTML='<div class="segmented wide" role="group" aria-label="Status">'+seg+'</div>'+
       (f.status==='want'?'':'<div class="fieldrow">'+dateField('start',f.status==='done'?'Angefangen (freiwillig)':'Angefangen am')+(f.status==='done'?dateField('end','Beendet am'):'')+'</div>')+
       (f.status==='done'?'<p class="sheetlabel">Bewertung (freiwillig)</p><div class="picker ten" role="group" aria-label="Bewertung">'+Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" data-rating="'+n+'" aria-label="'+n+' von 10" aria-pressed="'+(f.rating===n)+'">'+n+'</button>').join('')+'</div>':'')+
+      workFieldsHtml()+
       '<p id="mediaError" class="autherror"></p>'+
       '<div class="formactions">'+(f.id?'<button type="button" class="btn btn-danger" onclick="armConfirm(this,\'Wirklich löschen?\',deleteMedia)">Löschen</button>':'')+'<button type="button" class="btn btn-primary" onclick="saveMedia()" style="color:var(--on-accent)">Speichern</button></div>';
   }
@@ -1876,15 +2180,17 @@
 
   document.getElementById('mediaQuery').addEventListener('input', ()=>queueMediaSearch(500));
   document.getElementById('mediaQuery').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
-  document.getElementById('mediaOverlay').addEventListener('input', e=>{ if(e.target.dataset.dateField) mediaForm[e.target.dataset.dateField]=e.target.value; });
+  document.getElementById('mediaOverlay').addEventListener('input', e=>{ if(e.target.dataset.formField) mediaForm[e.target.dataset.formField]=e.target.value; });
   document.getElementById('mediaOverlay').addEventListener('click', e=>{
     const btn=e.target.closest('button');
     if(!btn) return;
-    if(btn.dataset.type){ mediaForm.type=btn.dataset.type; renderMediaTypes(); queueMediaSearch(0); }
+    if(btn.dataset.pick) pickOpenWork(btn.dataset.pick);
+    else if(btn.dataset.type){ mediaForm.type=btn.dataset.type; renderMediaTypes(); queueMediaSearch(0); }
     else if(btn.dataset.result){
       mediaSearchNo++; clearTimeout(mediaSearchTimer);
       mediaForm.work=mediaResults[Number(btn.dataset.result)];
       const w=mediaForm.work;
+      Object.assign(mediaForm, mediaFields(mediaForm.type,w));
       document.getElementById('mediaResults').innerHTML='<div class="row">'+coverHtml({...w,type:mediaForm.type})+'<span class="grow">'+escapeHtml(w.title)+'<small>'+escapeHtml([w.year,w.by].filter(Boolean).join(', '))+'</small></span><i class="ph ph-check-circle"></i></div>';
       setMediaStatus(mediaForm.type==='movie' && mediaForm.status==='running' ? 'done' : mediaForm.status);
     }
@@ -1901,9 +2207,24 @@
     if((start && start>today) || (end && end>today)){ showFieldError('mediaError','Das Datum darf nicht in der Zukunft liegen.'); return; }
     if(start && end && start>end){ showFieldError('mediaError','Das Ende liegt vor dem Anfang.'); return; }
     const values={ status:f.status, start, end, rating:f.status==='done'?f.rating:null };
+    const work={ title:f.work.title, by:f.work.by, year:f.work.year, cover:f.work.cover, ref:f.work.ref }, known=f.work.info;
+    if(!f.work.ref){
+      work.title=f.title.trim();
+      if(!work.title){ showFieldError('mediaError','Bitte gib einen Titel ein.'); return; }
+      // Schon bekannte Namen in ihrer bisherigen Schreibweise übernehmen, damit die Auswertung sie zusammenzählt
+      const names=knownNames(f.type);
+      work.by=f.by.split(',').map(n=>n.trim().replace(/\s+/g,' ')).filter(Boolean).map(n=>names.find(k=>k.toLowerCase()===n.toLowerCase())||n).join(', ');
+      work.year=/^\d{4}$/.test(f.year)?String(f.year):'';
+    }
+    if(!f.work.ref || f.type==='book'){
+      const key=MEDIA_LENGTH[f.type][0], length=Math.round(Number(f.length)), old=known||{}, before=mediaFields(f.type,f.work);
+      if(known || f.genre!==before.genre || String(f.length)!==String(before.length)) values.info={ ...old, [key]:length>0?length:null, genres:f.genre?[f.genre]:[] };
+    } else if(known) values.info=known;
     const existing=f.id && state.media.find(m=>m.id===f.id);
-    if(existing) Object.assign(existing, values);
-    else state.media.push({ id:genId('m'), type:f.type, title:f.work.title, by:f.work.by, year:f.work.year, cover:f.work.cover, ref:f.work.ref, ...values });
+    if(existing) Object.assign(existing, work, values);
+    const savedId=existing ? existing.id : genId('m');
+    if(!existing) state.media.push({ id:savedId, type:f.type, ...work, ...values });
+    if(f.link) setMediaLink(f.link.date, f.link.habitId, savedId);
     scheduleSave();
     closeMediaSheet();
     render();
@@ -1927,15 +2248,15 @@
     URL.revokeObjectURL(url);
   }
   function exportCSV(){
-    const rows=[['Datum','Habit','Kategorie','Option','Punkte','Happiness']];
+    const rows=[['Datum','Habit','Kategorie','Option','Punkte','Happiness','Titel']];
     const dates=[...new Set([...Object.keys(state.entries).filter(hasEntries),...Object.keys(state.happiness||{})])].sort();
     dates.forEach(d=>{
       const happy=happinessScore(d), before=rows.length;
       Object.entries(state.entries[d]||{}).forEach(([habitId,optId])=>{
         const h=habitById(habitId), opt=h&&h.options.find(o=>o.id===optId);
-        if(opt) rows.push([d,h.name,habitCategory(h),opt.label,pointsOn(opt,d),happy===null?'':happy]);
+        if(opt) rows.push([d,h.name,habitCategory(h),opt.label,pointsOn(opt,d),happy===null?'':happy,(linkedWork(d,habitId)||{}).title||'']);
       });
-      if(rows.length===before && happy!==null) rows.push([d,'','','','',happy]);
+      if(rows.length===before && happy!==null) rows.push([d,'','','','',happy,'']);
     });
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
     downloadFile('habit-tracker_'+fmtDate(new Date())+'.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
@@ -1943,8 +2264,8 @@
   }
   function exportMediaCSV(){
     const status={ want:'Gemerkt', running:'Angefangen', done:'Beendet' };
-    const rows=[['Art','Titel','Von','Jahr','Status','Angefangen','Beendet','Bewertung'],
-      ...state.media.map(m=>[MEDIA_TYPES[m.type][0],m.title,m.by||'',m.year||'',status[m.status],m.start||'',m.end||'',m.rating||''])];
+    const rows=[['Art','Titel','Von','Jahr','Status','Angefangen','Beendet','Bewertung','Genre','Seiten','Minuten','Durchschnitt anderer'],
+      ...state.media.map(m=>[MEDIA_TYPES[m.type][0],m.title,m.by||'',m.year||'',status[m.status],m.start||'',m.end||'',m.rating||'',((m.info||{}).genres||[]).join(' / '),(m.info||{}).pages||'',(m.info||{}).minutes||'',(m.info||{}).average||''])];
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
     downloadFile('habit-tracker_medien_'+fmtDate(new Date())+'.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
     showToast('Tabelle exportiert.');
