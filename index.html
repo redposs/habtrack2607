@@ -1984,7 +1984,8 @@
     if(activeTab==='medien') renderMedien();
   }
 
-  /* ---------- Auswertung: nur beendete Titel, jeder Bereich erst ab genug Daten ---------- */
+  /* ---------- Auswertung ----------
+     Anzahl, Rekorde und Lesezeit zählen nur beendete Titel. Genres, Namen, Jahrzehnte und Länder zählen laufende mit. */
   const GENRE_ALIAS={ 'Science Fiction':'Science-Fiction', 'Sci-Fi & Fantasy':'Science-Fiction', 'Action & Adventure':'Action', 'War & Politics':'Krieg', 'Kriegsfilm':'Krieg', 'Liebesfilm':'Romantik', 'Dokumentarfilm':'Dokumentation', 'Historie':'Historisch', 'TV-Film':null };
   function fmtInt(n){ return Math.round(n).toLocaleString('de-DE'); }
   function fmtMinutes(min){ const h=Math.floor(min/60), m=min%60; return (h?h+' Std. ':'')+(m||!h?m+' Min.':''); }
@@ -2004,10 +2005,12 @@
   function renderMediaStats(){
     const today=fmtDate(new Date()), thisYear=today.slice(0,4);
     const finished=state.media.filter(m=>m.status==='done' && m.end && (mediaFilter==='all'||m.type===mediaFilter));
+    const started=state.media.filter(m=>m.status==='running' && (mediaFilter==='all'||m.type===mediaFilter));
     const years=[...new Set([...finished.map(m=>m.end.slice(0,4)),thisYear])].sort();
-    if(mediaYear===null || (mediaYear!=='all' && !years.includes(mediaYear))) mediaYear=finished.some(m=>m.end.startsWith(thisYear)) || !finished.length ? thisYear : years[years.length-2];
+    if(mediaYear===null || (mediaYear!=='all' && !years.includes(mediaYear))) mediaYear=started.length || finished.some(m=>m.end.startsWith(thisYear)) || !finished.length ? thisYear : years[years.length-2];
     const all=mediaYear==='all', pos=years.indexOf(mediaYear);
     const items=finished.filter(m=>all||m.end.startsWith(mediaYear)).sort((a,b)=>b.end.localeCompare(a.end));
+    const running=all||mediaYear===thisYear ? started.sort((a,b)=>b.start.localeCompare(a.start)) : [], seen=[...items,...running];
     const books=items.filter(m=>m.type==='book'), films=items.filter(m=>m.type==='movie'), series=items.filter(m=>m.type==='tv');
     const info=m=>m.info||{}, sum=(list,f)=>list.reduce((a,m)=>a+(f(m)||0),0);
     const top=(list,f)=>list.reduce((a,m)=>a===null||f(m)>f(a)?m:a,null);
@@ -2024,11 +2027,23 @@
     const amount=mediaFilter==='book'?pages&&[fmtInt(pages),'Seiten']:mediaFilter==='movie'?minutes&&hours:episodes&&epis;
     const tiles=mediaFilter==='all'
       ? tile(books,'book',pages?fmtInt(pages)+' Seiten':'')+tile(films,'movie',minutes?hours.join(' '):'')+tile(series,'tv',episodes?epis.join(' '):'')
-      : items.length ? tile(items,mediaFilter,'')+(amount?fact(amount[0],amount[1]):'')+(meanRating===null?'':fact('Ø '+fmtPlain(meanRating),'Bewertung')) : '';
+      : items.length ? tile(items,mediaFilter,'')+(amount?fact(amount[0],amount[1]):'')+(meanRating===null?'':fact('Ø '+fmtPlain(meanRating),'Bewertung')) : running.length ? fact(running.length,running.length===1?'läuft gerade':'laufen gerade')+(mediaFilter==='book'&&sum(running,m=>info(m).pages)?fact(fmtInt(sum(running,m=>info(m).pages)),'Seiten insgesamt'):'') : '';
+
+    // Laufendes und Beendetes: wenige Titel als Zeilen mit Angaben, viele als Cover
+    const genreNames=m=>[...new Set((info(m).genres||[]).map(g=>g in GENRE_ALIAS?GENRE_ALIAS[g]:g).filter(Boolean))];
+    const lengthText=m=>{ const n=info(m)[MEDIA_LENGTH[m.type][0]]; return !n?'':m.type==='movie'?fmtMinutes(n):fmtInt(n)+' '+(m.type==='tv'&&n===1?'Folge':MEDIA_LENGTH[m.type][1]); };
+    const facts=m=>escapeHtml([genreNames(m)[0],lengthText(m)].filter(Boolean).join(', '));
+    const daysSince=m=>Math.round((parseDate(today)-parseDate(m.start))/DAY_MS)+1;
+    const shortDay=m=>parseDate(m.end).toLocaleDateString('de-DE',all?{day:'numeric',month:'short',year:'numeric'}:{day:'numeric',month:'short'});
+    const listRow=(m,line,end)=>'<div class="mediarow"><button type="button" class="open" onclick="openMediaSheet(\''+m.id+'\',\''+today+'\')">'+coverHtml(m)+'<span class="grow">'+escapeHtml(m.title)+(facts(m)?'<small>'+facts(m)+'</small>':'')+'<small>'+line+'</small></span></button>'+end+'</div>';
+    if(running.length) panel(true,'Läuft gerade','',()=>running.map(m=>{ const n=linkedDays(m.id,today); return listRow(m,n&&m.type!=='movie'?'An '+n+(n===1?' Tag ':' Tagen ')+(m.type==='book'?'gelesen':'gesehen'):'Seit '+mediaDay(m.start),'<span class="value">'+(daysSince(m)===1?'1 Tag':daysSince(m)+' Tage')+'</span>'); }).join(''));
+    if(items.length) panel(true,{all:'Beendet',book:'Gelesen',movie:'Angeschaut',tv:'Angeschaut'}[mediaFilter],mediaFilter==='all'?'':'Neueste zuerst',()=>items.length<=5
+      ? items.map(m=>listRow(m,shortDay(m),m.rating?'<b class="rate" style="--v:'+Number(m.rating)+'" aria-label="Bewertung '+Number(m.rating)+' von 10">'+Number(m.rating)+'</b>':'')).join('')
+      : '<div class="covgrid">'+items.map(m=>'<button type="button" onclick="openMediaSheet(\''+m.id+'\',\''+today+'\')" aria-label="'+escapeHtml(m.title)+' bearbeiten">'+coverHtml(m)+(m.rating?'<b>'+Number(m.rating)+'</b>, ':'')+shortDay(m)+'</button>').join('')+'</div>');
 
     // Genres
-    const withGenre=items.filter(m=>(info(m).genres||[]).length);
-    panel(withGenre.length>=3,'Genres','Anzahl und Bewertung',()=>statBars(countBy(withGenre,m=>info(m).genres.map(g=>g in GENRE_ALIAS?GENRE_ALIAS[g]:g)).slice(0,6).map(([name,list])=>{
+    const withGenre=seen.filter(m=>genreNames(m).length);
+    panel(withGenre.length,'Genres','Anzahl und Bewertung',()=>statBars(countBy(withGenre,genreNames).slice(0,6).map(([name,list])=>{
       const mean=meanOf(list.map(m=>m.rating||null));
       return { name, value:list.length, note:mean===null?'':'Ø '+fmtPlain(mean) };
     })));
@@ -2036,9 +2051,9 @@
     // Lesezeit
     const days=m=>Math.round((parseDate(m.end)-parseDate(m.start))/DAY_MS)+1;
     const timed=books.filter(m=>m.start), paced=timed.filter(m=>info(m).pages);
-    if(mediaFilter==='all'||mediaFilter==='book') panel(timed.length>=2,'Lesezeit','',()=>{
+    if(mediaFilter==='all'||mediaFilter==='book') panel(timed.length,'Lesezeit','',()=>{
       const mean=Math.round(sum(timed,days)/timed.length), slow=top(timed,days), fast=top(timed,m=>-days(m)), fmt=n=>n+(n===1?' Tag':' Tage');
-      return '<p class="lead">Im Schnitt brauchst du <b>'+fmt(mean)+'</b> für ein Buch'+(paced.length?', das sind rund <b>'+fmtInt(sum(paced,m=>info(m).pages)/sum(paced,days))+' Seiten am Tag</b>':'')+'.</p>'
+      return '<p class="lead">'+(timed.length===1?'Für dein erstes Buch hier hast du <b>'+fmt(mean)+'</b> gebraucht':'Im Schnitt brauchst du <b>'+fmt(mean)+'</b> für ein Buch')+(paced.length?', das sind rund <b>'+fmtInt(sum(paced,m=>info(m).pages)/sum(paced,days))+' Seiten am Tag</b>':'')+'.</p>'
         +(days(slow)!==days(fast)?statRow(fast,'Am schnellsten',fmt(days(fast)))+statRow(slow,'Am längsten',fmt(days(slow))):'');
     });
 
@@ -2046,34 +2061,34 @@
     const paged=books.filter(m=>info(m).pages), lengthy=films.filter(m=>info(m).minutes), rated=items.filter(m=>m.rating);
     const records=(paged.length>=2?statRow(top(paged,m=>info(m).pages),'Längstes Buch',fmtInt(info(top(paged,m=>info(m).pages)).pages)+' Seiten')+statRow(top(paged,m=>-info(m).pages),'Kürzestes Buch',fmtInt(info(top(paged,m=>-info(m).pages)).pages)+' Seiten'):'')
       +(lengthy.length>=2?statRow(top(lengthy,m=>info(m).minutes),'Längster Film',fmtMinutes(info(top(lengthy,m=>info(m).minutes)).minutes)):'')
-      +(rated.length>=3?statRow(top(rated,m=>m.rating),'Beste Bewertung',top(rated,m=>m.rating).rating):'');
+      +(new Set(rated.map(m=>m.rating)).size>=2?statRow(top(rated,m=>m.rating),'Beste Bewertung',top(rated,m=>m.rating).rating):'');
     panel(records,'Rekorde','',()=>records);
 
     // Am häufigsten
     const frequent=(list,label)=>countBy(list,m=>(m.by||'').split(', ')).filter(([,l])=>l.length>=2).slice(0,2).map(([name,l])=>'<div class="mediarow"><span class="grow" style="font-weight:var(--weight-semibold)"><small>'+label+'</small>'+escapeHtml(name)+'</span><span class="value">'+mediaCount(l)+'</span></div>').join('');
-    const often=frequent(books,'Autor oder Autorin')+frequent(films,'Regie')+frequent(series,'Serien von');
+    const often=[['book','Autor oder Autorin'],['movie','Regie'],['tv','Serien von']].map(([t,label])=>frequent(seen.filter(m=>m.type===t),label)).join('');
     panel(often,'Am häufigsten','',()=>often);
 
     // Du und die anderen
     const compared=rated.filter(m=>info(m).average), gap=m=>round1(m.rating-info(m).average);
-    panel(compared.length>=3,'Du und die anderen','',()=>{
+    panel(compared.some(m=>gap(m)!==0) || compared.length>=3,'Du und die anderen','',()=>{
       const mean=round1(sum(compared,gap)/compared.length), up=top(compared,gap), down=top(compared,m=>-gap(m)), value=m=>m.rating+' statt '+fmtPlain(info(m).average);
-      return '<p class="lead">'+(mean===0?'Du bewertest im Schnitt etwa wie andere.':'Du bewertest im Schnitt <b>'+fmtPlain(Math.abs(mean))+(Math.abs(mean)===1?' Punkt ':' Punkte ')+(mean>0?'besser':'strenger')+'</b> als andere.')+'</p>'
+      return (compared.length<2?'':'<p class="lead">'+(mean===0?'Du bewertest im Schnitt etwa wie andere.':'Du bewertest im Schnitt <b>'+fmtPlain(Math.abs(mean))+(Math.abs(mean)===1?' Punkt ':' Punkte ')+(mean>0?'besser':'strenger')+'</b> als andere.')+'</p>')
         +(gap(up)>0?statRow(up,'Gefiel dir besser',value(up)):'')+(gap(down)<0?statRow(down,'Gefiel dir weniger',value(down)):'');
     });
 
     // Zeitreise
-    const dated=items.filter(m=>/^\d{4}$/.test(m.year||'')), placed=items.filter(m=>(info(m).countries||[]).length);
-    panel(dated.length>=3,'Zeitreise','Erscheinungsjahr',()=>{
+    const dated=seen.filter(m=>/^\d{4}$/.test(m.year||'')), placed=seen.filter(m=>(info(m).countries||[]).length);
+    panel(new Set(dated.map(m=>m.year)).size>=2,'Zeitreise','Erscheinungsjahr',()=>{
       const old=top(dated,m=>-m.year), young=top(dated,m=>Number(m.year)), decade=m=>Math.floor(m.year/10)*10;
       const counts=new Map(countBy(dated,m=>[String(decade(m))]).map(([d,l])=>[Number(d),l.length])), max=Math.max(...counts.values());
       // Lücken zeigen, solange alles in acht Spalten passt
       let list=Array.from({length:(decade(young)-decade(old))/10+1},(_,i)=>decade(old)+i*10);
       if(list.length>8) list=list.filter(d=>counts.has(d)).slice(-8);
-      return '<div class="decades">'+list.map(d=>{ const n=counts.get(d)||0; return '<div class="'+(n?'':'none')+'"><b>'+(n||'')+'</b><i style="height:'+(n?Math.round(10+54*n/max):3)+'px"></i>'+d+'</div>'; }).join('')+'</div>'
+      return (list.length===1?'':'<div class="decades">'+list.map(d=>{ const n=counts.get(d)||0; return '<div class="'+(n?'':'none')+'"><b>'+(n||'')+'</b><i style="height:'+(n?Math.round(10+54*n/max):3)+'px"></i>'+d+'</div>'; }).join('')+'</div>')
         +(old.year!==young.year?statRow(old,'Ältester Titel',old.year)+statRow(young,'Neuester Titel',young.year):'');
     });
-    if(mediaFilter!=='book') panel(placed.length>=3,'Länder',mediaFilter==='all'?'Filme und Serien':'',()=>{
+    if(mediaFilter!=='book') panel(placed.length,'Länder',mediaFilter==='all'?'Filme und Serien':'',()=>{
       const names=new Intl.DisplayNames(['de'],{type:'region'});
       const country=c=>{ if(c==='US') return 'USA'; if(c==='GB') return 'Großbritannien'; try{ return names.of(c); }catch(e){ return c; } };
       return '<div class="chips">'+countBy(placed,m=>info(m).countries.map(country)).slice(0,10).map(([name,l])=>'<span>'+escapeHtml(name)+' <b>'+l.length+'</b></span>').join('')+'</div>';
@@ -2085,7 +2100,7 @@
     if(mediaFilter==='all'||mediaFilter==='movie') panel(happy.with.length>=3 && happy.without.length>=3,'Happiness an Filmtagen','',()=>'<p class="lead">An Tagen mit Film lag deine Happiness bei <b>'+fmtPlain(meanOf(happy.with))+'</b>, sonst bei <b>'+fmtPlain(meanOf(happy.without))+'</b>.</p><p class="hint" style="margin:0">'+happy.with.length+' Filmtage, '+happy.without.length+' andere Tage</p>');
 
     document.getElementById('mediaLists').innerHTML=nav+(tiles?'<div class="rbtiles mediatiles">'+tiles+'</div>':'')+out.join('')
-      +(items.length?(hidden?'<p class="hint" style="text-align:center">Weitere Auswertungen erscheinen, sobald genug Titel beendet sind.</p>':''):'<p class="emptytext">Hier ist noch nichts beendet.</p>');
+      +(seen.length?(hidden?'<p class="hint" style="text-align:center">Weitere Auswertungen erscheinen, sobald genug Titel beendet sind.</p>':''):'<p class="emptytext">Hier ist noch nichts eingetragen.</p>');
   }
 
   /* ---------- Suche: Bücher direkt bei Open Library, Filme und Serien über die Supabase-Funktion ---------- */
