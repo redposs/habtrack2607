@@ -794,7 +794,7 @@
     const email=document.getElementById('authEmail').value.trim();
     const password=document.getElementById('authPassword').value;
     if(!email||!password){ showFieldError('authError','Bitte E-Mail und Passwort eingeben.'); return; }
-    if(password.length<6){ showFieldError('authError','Passwort muss mindestens 6 Zeichen haben.'); return; }
+    if(password.length<8){ showFieldError('authError','Passwort muss mindestens 8 Zeichen haben.'); return; }
     const { error } = await sb.auth.signUp({ email, password });
     if(error){ showFieldError('authError', error.message); return; }
     showAuthMessage('Eine Bestätigungs-E-Mail wurde an '+email+' verschickt. Bitte öffne den Link darin und melde dich danach an.');
@@ -812,7 +812,7 @@
   async function handleUpdatePassword(){
     document.getElementById('recoveryError').classList.remove('show');
     const password=document.getElementById('recoveryPassword').value;
-    if(!password || password.length<6){ showFieldError('recoveryError','Passwort muss mindestens 6 Zeichen haben.'); return; }
+    if(!password || password.length<8){ showFieldError('recoveryError','Passwort muss mindestens 8 Zeichen haben.'); return; }
     const { error } = await sb.auth.updateUser({ password });
     if(error){ showFieldError('recoveryError', error.message); return; }
     showToast('Passwort geändert.');
@@ -914,7 +914,7 @@
     const currentPassword=document.getElementById('currentPasswordInput').value;
     const newPassword=document.getElementById('newPasswordInput').value;
     if(!currentPassword){ showFieldError('changePasswordError','Bitte aktuelles Passwort eingeben.'); return; }
-    if(!newPassword || newPassword.length<6){ showFieldError('changePasswordError','Neues Passwort muss mindestens 6 Zeichen haben.'); return; }
+    if(!newPassword || newPassword.length<8){ showFieldError('changePasswordError','Neues Passwort muss mindestens 8 Zeichen haben.'); return; }
     const { error: verifyError } = await sb.auth.signInWithPassword({ email: currentUser.email, password: currentPassword });
     if(verifyError){ showFieldError('changePasswordError','Aktuelles Passwort ist falsch.'); return; }
     const { error } = await sb.auth.updateUser({ password: newPassword });
