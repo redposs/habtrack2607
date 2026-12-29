@@ -44,14 +44,19 @@ async function db(method: string, path: string, body?: unknown, prefer = "return
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, "mär": 3, mrz: 3, mar: 3, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
 
 // Liest Zeiten so, wie das iPhone sie schreibt, und behält die Ortszeit bei: als wären sie UTC.
-// 2026-12-29T07:10:00+01:00 | 29.12.2026, 07:10 | 29. Dez. 2026 um 07:10 | Dec 29, 2026 at 7:10 AM
+// 2026-12-29T07:10:00+01:00 | 29.12.2026, 07:10 | 29. Dez. 2026 um 07:10 | 29 Dec 2026 at 07:10 | Dec 29, 2026 at 7:10 AM
 function time(value: string): number | null {
   const s = value.normalize("NFC").replace(/[\u00a0\u202f]/g, " ").trim().toLowerCase();
   let y = 0, m = 0, d = 0, rest = "", hit: RegExpMatchArray | null;
   if ((hit = s.match(/^(\d{4})-(\d\d)-(\d\d)(.*)$/))) [y, m, d, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
   else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\.(\d{1,2})\.(\d{4}|\d\d)(?!\d)(.*)$/))) [d, m, y, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
-  else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\. ?([a-zä]{3})[a-zä]*\.? (\d{4})(.*)$/))) [d, m, y, rest] = [+hit[1], MONTHS[hit[2]] ?? 0, +hit[3], hit[4]];
+  else if ((hit = s.match(/^(?:[a-zäö]+\.?,? )?(\d{1,2})\.? ?([a-zä]{3})[a-zä]*\.?,? (\d{4})(.*)$/))) [d, m, y, rest] = [+hit[1], MONTHS[hit[2]] ?? 0, +hit[3], hit[4]];
   else if ((hit = s.match(/^([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})(.*)$/))) [m, d, y, rest] = [MONTHS[hit[1]] ?? 0, +hit[2], +hit[3], hit[4]];
+  else if ((hit = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d\d)(?!\d)(.*)$/))) {
+    // Mit AM oder PM steht der Monat vorn (USA), sonst der Tag.
+    [d, m, y, rest] = [+hit[1], +hit[2], +hit[3], hit[4]];
+    if (/[ap]m/.test(rest) || m > 12) [d, m] = [m, d];
+  }
   const clock = rest.match(/(\d{1,2}):(\d\d)(?::(\d\d))?(?:\.\d+)?\s*(am|pm)?/);
   if (!m || m > 12 || !d || d > 31 || !clock) return null;
   let h = +clock[1];
@@ -68,6 +73,7 @@ function number(value: string): number | null {
 }
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+const minuteOf = (t: number) => new Date(t).toISOString().slice(0, 16); // Ortszeit, siehe time()
 const mean = (list: number[]) => list.reduce((a, x) => a + x, 0) / list.length;
 
 // Holt zusammengehörige Listen und prüft, ob sie zusammenpassen. Leere Felder sind erlaubt, etwa ohne Pulsmessung.
@@ -90,10 +96,20 @@ function withoutFirstDay<T>(days: Map<string, T>): Map<string, T> {
   return days;
 }
 
-function group(list: { t: number; v: number }[]): Map<string, number[]> {
-  const days = new Map<string, number[]>();
-  for (const { t, v } of list) days.set(dayOf(t), [...(days.get(dayOf(t)) ?? []), v]);
+type Sample = { t: number; v: number };
+function group(list: Sample[]): Map<string, Sample[]> {
+  const days = new Map<string, Sample[]>();
+  for (const x of list) {
+    const day = dayOf(x.t), known = days.get(day);
+    if (known) known.push(x); else days.set(day, [x]);
+  }
   return days;
+}
+// 24 Werte, einer je Stunde, oder null, wo nichts gemessen wurde.
+function byHour(list: Sample[], combine: (v: number[]) => number): (number | null)[] {
+  const hours: number[][] = Array.from({ length: 24 }, () => []);
+  for (const { t, v } of list) hours[new Date(t).getUTCHours()].push(v);
+  return hours.map((v) => (v.length ? Math.round(combine(v)) : null));
 }
 
 type Night = { start: number; end: number; seconds: number; deep: number; light: number; rem: number };
@@ -122,7 +138,20 @@ function nights(rows: string[][]): Map<string, Night> {
   return days;
 }
 
-type Row = { kind: string; id: string; day: string; data: Record<string, number | null> };
+// Nennt den Grund, wenn kein Schlaf herauskam. Sonst stünde da nur „0 Nächte“.
+function sleepProblem(fields: Record<string, string[]>, rows: string[][]): string {
+  if (!fields.schlaf) return "Das Feld „Schlaf“ fehlt im Kurzbefehl";
+  if (!rows.length) {
+    return fields.schlafstart?.length || fields.schlafende?.length
+      ? "Das Feld „Schlaf“ war leer, die Zeiten kamen aber an. Wähle dort bei der Variable Wert aus"
+      : "Die Suche nach Schlaf hat im Kurzbefehl nichts gefunden. Prüfe ihre Filter und ob der Kurzbefehl Schlaf lesen darf";
+  }
+  const timed = rows.filter(([, start, end]) => (time(end) ?? 0) > (time(start) ?? Infinity));
+  if (!timed.length) return `${rows.length} Einträge zum Schlaf, aber ohne lesbare Dauer. Prüfe Startdatum und Enddatum`;
+  return `${rows.length} Einträge zum Schlaf, aber nur „Im Bett“ oder „Wach“`;
+}
+
+type Row = { kind: string; id: string; day: string; data: Record<string, unknown> };
 function readBody(body: unknown): { rows: Row[]; note: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new InputError("Der Kurzbefehl hat kein JSON geschickt. Wähle bei „Haupttext anfordern“ JSON aus.");
   // Groß- und Kleinschreibung, Leerzeichen und Striche in den Feldnamen sind egal.
@@ -144,14 +173,19 @@ function readBody(body: unknown): { rows: Row[]; note: string } {
   const rows: Row[] = [];
   for (const day of new Set([...stepDays.keys(), ...pulseDays.keys()])) {
     const s = stepDays.get(day), p = pulseDays.get(day);
-    rows.push({ kind: "day", id: day, day, data: { steps: s ? Math.round(s.reduce((a, x) => a + x, 0)) : null, pulse: p ? Math.round(mean(p) * 10) / 10 : null } });
+    const beats = p?.map((x) => x.v), sum = (v: number[]) => v.reduce((a, x) => a + x, 0);
+    rows.push({ kind: "day", id: day, day, data: {
+      steps: s ? Math.round(sum(s.map((x) => x.v))) : null, stepHours: s ? byHour(s, sum) : null,
+      pulse: beats ? Math.round(mean(beats) * 10) / 10 : null, low: beats ? Math.round(beats.reduce((a, x) => Math.min(a, x))) : null,
+      high: beats ? Math.round(beats.reduce((a, x) => Math.max(a, x))) : null, pulseHours: p ? byHour(p, mean) : null,
+    } });
   }
   for (const [day, n] of sleep) {
     const beats = pulse.filter((x) => x.t >= n.start && x.t <= n.end).map((x) => x.v);
-    rows.push({ kind: "sleep", id: day, day, data: { seconds: n.seconds, deep: n.deep || null, light: n.light || null, rem: n.rem || null, pulse: beats.length >= 3 ? Math.round(mean(beats) * 10) / 10 : null } });
+    rows.push({ kind: "sleep", id: day, day, data: { start: minuteOf(n.start), end: minuteOf(n.end), seconds: n.seconds, deep: n.deep || null, light: n.light || null, rem: n.rem || null, pulse: beats.length >= 3 ? Math.round(mean(beats) * 10) / 10 : null } });
   }
   const count = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
-  return { rows, note: `Angekommen: Schritte für ${count(stepDays.size, "Tag", "Tage")}, Schlaf für ${count(sleep.size, "Nacht", "Nächte")}, Puls für ${count(pulseDays.size, "Tag", "Tage")}` };
+  return { rows, note: `Angekommen: Schritte für ${count(stepDays.size, "Tag", "Tage")}, Schlaf für ${count(sleep.size, "Nacht", "Nächte")}, Puls für ${count(pulseDays.size, "Tag", "Tage")}${sleep.size ? "" : ". " + sleepProblem(fields, sleepRows)}` };
 }
 
 async function save(user: string, rows: Row[]) {
