@@ -233,8 +233,8 @@
   .healthtiles .rbtile b span{margin-left:4px;font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:0;}
   .healthlist{padding:12px 16px 4px;} .healthlist .row{font-size:var(--text-base);} .healthlist .row .value{white-space:nowrap;}
   .healthlist .row:first-of-type{border-top:none;}
-  .healthnote{display:flex;align-items:center;gap:8px;margin:0 4px;font-size:14px;line-height:1.4;color:var(--ink-muted);} .healthnote span{flex:1;}
-  .healthnote .textbtn{padding:0;font-size:14px;}
+  .healthnote{margin:0 4px;padding:6px 0;border:none;background:none;text-align:left;font-size:14px;line-height:1.4;color:var(--score-neg-text);}
+  #sourceCard .copy{font-size:13px;line-height:1.4;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;}
   .steps{margin:0;padding-left:20px;font-size:var(--text-base);line-height:1.5;} .steps li{margin:4px 0;} .steps a{color:var(--score-3);font-weight:var(--weight-semibold);}
   .statbar{display:grid;grid-template-columns:minmax(0,112px) 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:var(--text-base);line-height:1.25;font-weight:var(--weight-semibold);}
   .statbar .name{overflow-wrap:anywhere;hyphens:auto;}
@@ -520,9 +520,9 @@
   <button id="tab-gesundheit" class="navbtn" onclick="setTab('gesundheit')"><i class="ph ph-heartbeat"></i> Gesundheit</button>
 </div></nav>
 
-<!-- Garmin Overlay -->
-<div id="garminOverlay" class="overlay">
-  <div class="overlaycard" role="dialog" aria-modal="true" id="garminCard"></div>
+<!-- Garmin und Withings Overlay -->
+<div id="sourceOverlay" class="overlay">
+  <div class="overlaycard" role="dialog" aria-modal="true" id="sourceCard"></div>
 </div>
 
 <!-- Konto Overlay -->
@@ -540,7 +540,7 @@
       <button class="row" onclick="exportCSV()"><i class="ph ph-table"></i><span class="grow">Als Tabelle exportieren<small>CSV mit allen Eintr&auml;gen und Happiness</small></span><i class="ph ph-download-simple end"></i></button>
       <button class="row" onclick="exportMediaCSV()"><i class="ph ph-books"></i><span class="grow">B&uuml;cher und Filme exportieren<small>CSV mit Daten und Bewertungen</small></span><i class="ph ph-download-simple end"></i></button>
       <button class="row" onclick="exportJSON()"><i class="ph ph-database"></i><span class="grow">Backup herunterladen<small>JSON mit allen Daten</small></span><i class="ph ph-download-simple end"></i></button>
-      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt Habits, Eintr&auml;ge, Medien und Garmin-Daten endg&uuml;ltig</small></span></button>
+      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt Habits, Eintr&auml;ge, Medien und Gesundheitsdaten endg&uuml;ltig</small></span></button>
     </div>
     <p class="sheetlabel">Quellen</p>
     <div class="credits"><svg viewBox="0 0 24 24" role="img" aria-label="TMDB"><path d="M6.62 12a2.291 2.291 0 0 1 2.292-2.295h-.013A2.291 2.291 0 0 1 11.189 12a2.291 2.291 0 0 1-2.29 2.291h.013A2.291 2.291 0 0 1 6.62 12zm10.72-4.062h4.266a2.291 2.291 0 0 0 2.29-2.291 2.291 2.291 0 0 0-2.29-2.296H17.34a2.291 2.291 0 0 0-2.291 2.296 2.291 2.291 0 0 0 2.29 2.29zM2.688 20.645h8.285a2.291 2.291 0 0 0 2.291-2.292 2.291 2.291 0 0 0-2.29-2.295H2.687a2.291 2.291 0 0 0-2.291 2.295 2.291 2.291 0 0 0 2.29 2.292zm10.881-6.354h.81l1.894-4.586H15.19l-1.154 3.008h-.013l-1.135-3.008h-1.154zm4.208 0h1.011V9.705h-1.011zm2.878 0h3.235v-.93h-2.223v-.933h1.99v-.934h-1.99v-.855h2.107v-.934h-3.112zM1.31 7.941h1.01V4.247h1.31v-.895H0v.895h1.31zm3.747 0h1.011V5.959h1.958v1.984h1.011v-4.59h-1.01v1.711H6.061V3.351H5.057zm5.348 0h3.242v-.933H11.41v-.934h1.99v-.933h-1.99v-.856h2.107v-.934h-3.112zM.162 14.296h1.005v-3.52h.013l1.167 3.52h.765l1.206-3.52h.013v3.52h1.011v-4.59H3.82L2.755 12.7h-.013L1.686 9.705H.156zm14.534 6.353h1.641a3.188 3.188 0 0 0 .98-.149 2.531 2.531 0 0 0 .824-.437 2.123 2.123 0 0 0 .567-.713 2.193 2.193 0 0 0 .223-.983 2.399 2.399 0 0 0-.218-1.07 1.958 1.958 0 0 0-.586-.716 2.405 2.405 0 0 0-.873-.392 4.349 4.349 0 0 0-1.046-.13h-1.519zm1.013-3.656h.596a2.26 2.26 0 0 1 .606.08 1.514 1.514 0 0 1 .503.244 1.167 1.167 0 0 1 .34.412 1.28 1.28 0 0 1 .13.587 1.546 1.546 0 0 1-.13.658 1.127 1.127 0 0 1-.347.433 1.41 1.41 0 0 1-.518.238 2.797 2.797 0 0 1-.649.07h-.538zm4.686 3.656h1.88a2.997 2.997 0 0 0 .613-.064 1.735 1.735 0 0 0 .554-.214 1.221 1.221 0 0 0 .402-.39 1.105 1.105 0 0 0 .155-.606 1.188 1.188 0 0 0-.071-.415 1.01 1.01 0 0 0-.204-.34 1.087 1.087 0 0 0-.317-.24 1.297 1.297 0 0 0-.413-.13v-.012a1.203 1.203 0 0 0 .575-.366.962.962 0 0 0 .216-.648 1.081 1.081 0 0 0-.149-.603 1.022 1.022 0 0 0-.389-.354 1.673 1.673 0 0 0-.54-.169 4.463 4.463 0 0 0-.6-.041h-1.712zm1.011-3.734h.687a1.4 1.4 0 0 1 .24.022.748.748 0 0 1 .22.075.432.432 0 0 1 .16.147.418.418 0 0 1 .061.236.47.47 0 0 1-.055.233.433.433 0 0 1-.146.156.62.62 0 0 1-.204.084 1.058 1.058 0 0 1-.23.026h-.745zm0 1.835h.765a1.96 1.96 0 0 1 .266.02 1.015 1.015 0 0 1 .26.07.519.519 0 0 1 .204.152.406.406 0 0 1 .08.26.481.481 0 0 1-.06.253.519.519 0 0 1-.16.168.62.62 0 0 1-.217.09 1.155 1.155 0 0 1-.237.027H21.4z"/></svg><p class="hint" style="margin:0">Filme und Serien: This product uses the TMDB API but is not endorsed or certified by TMDB. B&uuml;cher: Open Library.</p></div>
@@ -837,6 +837,7 @@
     setAppVisible(true);
     document.getElementById('datePicker').value=fmtDate(currentDate);
     render();
+    showWithingsReturn();
     loadHealth();
   }
 
@@ -848,6 +849,7 @@
     document.getElementById('authScreen').classList.remove('hidden');
     setAppVisible(false);
     showLoginForm();
+    if(withingsReturn) showAuthMessage(WITHINGS_RETURN[withingsReturn]+' Du kannst jetzt zur App zurückkehren oder dich hier anmelden.');
   }
 
   sb.auth.onAuthStateChange((event, session)=>{
@@ -1779,9 +1781,9 @@
   }
 
   async function resetAllData(){
-    if(health.connection || health.activities.length){
-      const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'disconnect' } });
-      if(error || !data.ok){ showToast('Löschen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
+    if(Object.keys(health.sources).length || health.activities.length){
+      const results=await Promise.all(Object.keys(SOURCES).map(k=>sb.functions.invoke(k+'-sync',{ body:{ action:'disconnect' } })));
+      if(results.some(r=>r.error||!r.data.ok)){ showToast('Löschen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
       health=emptyHealth(); health.loaded=true;
     }
     state={habits:[],entries:{},happiness:{},media:[],mediaLog:{}};
@@ -2291,14 +2293,15 @@
     showToast('Gelöscht.');
   }
 
-  /* ---------- Gesundheit und Aktivität (Garmin) ----------
-     Messwerte stehen in der Tabelle health_data, nicht in state, damit das Speichern der Habits sie nie überschreibt.
-     Geholt werden sie von der Supabase-Funktion garmin-sync, beim Öffnen der App höchstens einmal pro Stunde.
+  /* ---------- Gesundheit und Aktivität ----------
+     Sport kommt aus Garmin, Schritte, Schlaf und Puls kommen aus Withings. Die Supabase-Funktionen garmin-sync und
+     withings-sync holen die Werte beim Öffnen der App, höchstens einmal pro Stunde.
+     Sie stehen in der Tabelle health_data, nicht in state, damit das Speichern der Habits sie nie überschreibt.
      state.garmin: {habit, from, done:{Aktivitäts-ID:1}} steuert das automatische Abhaken. */
   const SYNC_EVERY_MS = 36e5;
-  const HEALTH_KINDS={ activity:'Aktivitäten', sleep:'Schlaf', hrv:'HRV', steps:'Schritte', stress:'Stress' };
-  function emptyHealth(){ return { loaded:false, busy:false, connection:null, activities:[], days:{}, problem:'' }; }
-  let health=emptyHealth();
+  const SOURCES={ garmin:{ name:'Garmin', what:'Joggen, Radfahren und anderer Sport', icon:'ph-person-simple-run' }, withings:{ name:'Withings', what:'Schlaf, Schritte und Puls', icon:'ph-heartbeat' } };
+  function emptyHealth(){ return { loaded:false, loading:false, busy:{}, sources:{}, activities:[], days:{}, problem:{} }; }
+  let health=emptyHealth(), openSource=null;
   const hv={ period:'month', anchor:new Date(), metric:null, selected:null, all:false };
 
   const fmtKm=m=>{ const km=m/1000; return km>=100?fmtInt(km):fmtPlain(km); };
@@ -2310,27 +2313,31 @@
     { key:'run', name:'Joggen', unit:'km', sum:true, of:metersOf('run'), fmt:fmtKm, scale:1000 },
     { key:'ride', name:'Radfahren', unit:'km', sum:true, of:metersOf('ride'), fmt:fmtKm, scale:1000 },
     { key:'sleep', name:'Schlaf', unit:'Std.', note:'Schnitt pro Nacht', of:dayValue('sleep','seconds'), fmt:fmtClock, scale:3600 },
-    { key:'steps', name:'Schritte', unit:'', note:'Schnitt pro Tag', of:dayValue('steps','value'), fmt:fmtInt, scale:1 },
-    { key:'hrv', name:'HRV', unit:'ms', note:'Schnitt pro Nacht', of:dayValue('hrv','value'), fmt:fmtInt, scale:1 },
-    { key:'stress', name:'Stress', unit:'', note:'Schnitt, höchstens 100', of:dayValue('stress','value'), fmt:fmtInt, scale:1 }
+    { key:'steps', name:'Schritte', unit:'', note:'Schnitt pro Tag', of:dayValue('day','steps'), fmt:fmtInt, scale:1 },
+    { key:'pulse', name:'Puls am Tag', unit:'bpm', note:'Schnitt pro Tag', of:dayValue('day','pulse'), fmt:fmtInt, scale:1 },
+    { key:'nightpulse', name:'Puls nachts', unit:'bpm', note:'Schnitt pro Nacht', of:dayValue('sleep','pulse'), fmt:fmtInt, scale:1 }
   ];
 
+  const isConnected=k=>!!(health.sources[k]&&health.sources[k].connected_at);
   async function loadHealth(){
-    if(health.busy) return;
+    if(health.loading) return;
     const mine=health, userId=currentUser.id;
-    mine.busy=true;
+    mine.loading=true; delete mine.problem.load;
     try{
-      const { data, error } = await sb.from('health_connections').select('synced_at,key_error,connected_at').eq('user_id',userId).maybeSingle();
+      const { data, error } = await sb.from('health_connections').select('source,synced_at,key_error,connected_at').eq('user_id',userId);
       if(error) throw error;
-      mine.connection=data;
-      if(data && !mine.loaded) await readHealth(mine, userId);
+      mine.sources=Object.fromEntries(data.map(c=>[c.source,c]));
+      if(data.length && !mine.loaded) await readHealth(mine, userId);
       mine.loaded=true;
-    }catch(e){ console.error('Gesundheitsdaten nicht geladen', e); mine.problem='load'; }
-    mine.busy=false;
+    }catch(e){ console.error('Gesundheitsdaten nicht geladen', e); mine.problem.load=1; }
+    mine.loading=false;
     if(health!==mine) return;
     if(activeTab==='gesundheit') renderHealth();
-    const c=mine.connection;
-    if(c && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) await syncHealth(false);
+    if(openSource && isConnected(openSource)) renderSourceSheet();
+    Object.keys(SOURCES).forEach(k=>{
+      const c=mine.sources[k];
+      if(isConnected(k) && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) syncHealth(k,false);
+    });
   }
 
   /* Die Datenbank liefert höchstens 1000 Zeilen auf einmal. */
@@ -2347,26 +2354,26 @@
     rows.forEach(r=>{ if(r.kind!=='activity') (target.days[r.day]=target.days[r.day]||{})[r.kind]=r.data; });
   }
 
-  async function syncHealth(byHand){
-    if(health.busy) return;
-    const mine=health, userId=currentUser.id;
-    mine.busy=true; mine.problem='';
+  async function syncHealth(k, byHand){
+    if(health.busy[k]) return;
+    const mine=health, userId=currentUser.id, c=mine.sources[k];
+    mine.busy[k]=true; delete mine.problem[k];
     if(activeTab==='gesundheit') renderHealth();
-    renderGarminSheet();
+    renderSourceSheet();
     try{
-      const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'sync', today:fmtDate(new Date()) } });
+      const { data, error } = await sb.functions.invoke(k+'-sync',{ body:{ action:'sync', today:fmtDate(new Date()) } });
       if(error) throw error;
-      if(data.error==='key') mine.connection.key_error=true;
-      else if(data.error) mine.problem=data.error;
-      else { mine.connection.synced_at=new Date().toISOString(); mine.connection.key_error=false; if(data.failed.length) mine.problem='part:'+data.failed.map(k=>HEALTH_KINDS[k]).join(', '); }
+      if(data.error==='key') c.key_error=true;
+      else if(data.error) mine.problem[k]=data.error;
+      else { c.synced_at=new Date().toISOString(); c.key_error=false; }
       await readHealth(mine, userId);
-    }catch(e){ console.error('Garmin-Abruf fehlgeschlagen', e); mine.problem='garmin'; }
-    mine.busy=false;
+    }catch(e){ console.error(k+'-Abruf fehlgeschlagen', e); mine.problem[k]='source'; }
+    mine.busy[k]=false;
     if(health!==mine) return;
-    tickSportHabit();
-    if(byHand && !mine.problem && !mine.connection.key_error) showToast('Garmin ist aktuell.');
+    if(k==='garmin') tickSportHabit();
+    if(byHand && !mine.problem[k] && !c.key_error) showToast(SOURCES[k].name+' ist aktuell.');
     if(activeTab==='gesundheit') renderHealth();
-    renderGarminSheet();
+    renderSourceSheet();
   }
 
   /* Hakt nach einem neuen Lauf oder einer Radfahrt den gewählten Habit ab. Jede Aktivität zählt nur einmal,
@@ -2391,89 +2398,123 @@
     tickSportHabit();
   }
 
-  function healthProblem(){
-    const c=health.connection, p=health.problem;
-    if(c&&c.key_error) return 'Garmin nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Trage einen neuen ein.';
-    if(p==='limit') return 'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.';
-    if(p==='load') return 'Die Daten konnten nicht geladen werden. Bitte prüfe deine Verbindung.';
-    if(p.startsWith('part:')) return 'Nicht abrufbar: '+p.slice(5)+'.';
-    return p?'Garmin war nicht erreichbar. Versuche es später noch einmal.':'';
+  function sourceProblem(k){
+    const c=health.sources[k], p=health.problem[k], name=SOURCES[k].name;
+    if(c&&c.connected_at&&c.key_error) return k==='garmin'?'Garmin nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Trage einen neuen ein.':'Withings nimmt die Anmeldung nicht mehr an. Melde dich dort noch einmal an.';
+    if(p==='limit') return name+' lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.';
+    return p?name+' war nicht erreichbar. Versuche es später noch einmal.':'';
   }
-  const KEY_STEPS='<ol class="steps"><li>Öffne <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">deine Garmin-Einstellungen</a> und melde dich an.</li><li>Erstelle einen Schlüssel. Je länger er gilt, desto seltener musst du ihn erneuern, möglich ist bis zu ein Jahr.</li><li>Kopiere ihn und füge ihn hier ein. Garmin zeigt ihn nur einmal.</li></ol>'+
-    '<label class="field">Garmin-Schlüssel<input id="garminKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen"></label><p id="garminError" class="autherror"></p>'+
-    '<button type="button" class="btn btn-primary btn-block" id="garminSave" onclick="connectGarmin()">Verbinden</button>'+
-    '<p class="hint">Der Schlüssel kann nur lesen. Er liegt in deiner Datenbank, die App selbst kann ihn nicht wieder anzeigen.</p>';
+  const WITHINGS_CALLBACK=SUPABASE_URL+'/functions/v1/withings-sync';
+  const SOURCE_FORMS={
+    garmin:'<ol class="steps"><li>Öffne <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">deine Garmin-Einstellungen</a> und melde dich an.</li><li>Erstelle einen Schlüssel. Je länger er gilt, desto seltener musst du ihn erneuern, möglich ist bis zu ein Jahr.</li><li>Kopiere ihn und füge ihn hier ein. Garmin zeigt ihn nur einmal.</li></ol>'+
+      '<label class="field">Garmin-Schlüssel<input id="garminKey" type="password" autocomplete="off" placeholder="Schlüssel einfügen"></label><p id="sourceError" class="autherror"></p>'+
+      '<button type="button" class="btn btn-primary btn-block" id="sourceSave" onclick="connectGarmin()">Verbinden</button>'+
+      '<p class="hint">Der Schlüssel kann nur lesen. Er liegt in deiner Datenbank, die App selbst kann ihn nicht wieder anzeigen.</p>',
+    withings:'<ol class="steps"><li>Öffne das <a href="https://developer.withings.com/dashboard/" target="_blank" rel="noopener">Withings Developer Dashboard</a> und melde dich an.</li><li>Lege eine Anwendung an: „Public API integration“, Umgebung „Development“, Name und Beschreibung sind frei.</li><li>Trage als Registered URL genau diese Adresse ein:<div class="copy">'+WITHINGS_CALLBACK+'</div><button type="button" class="textbtn" style="padding:0" onclick="copyWithingsUrl()">Adresse kopieren</button></li><li>Nach dem Speichern zeigt Withings Client ID und Secret. Füge beide hier ein.</li></ol>'+
+      '<label class="field">Client ID<input id="withingsId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID einfügen"></label><label class="field">Secret<input id="withingsSecret" type="password" autocomplete="off" placeholder="Secret einfügen"></label><p id="sourceError" class="autherror"></p>'+
+      '<button type="button" class="btn btn-primary btn-block" id="sourceSave" onclick="connectWithings(true)">Weiter zu Withings</button>'+
+      '<p class="hint">Danach meldest du dich bei Withings an und erlaubst den Zugriff. Die App liest nur. Client ID und Secret liegen in deiner Datenbank, die App selbst kann sie nicht wieder anzeigen.</p>'
+  };
+  const sourceError=t=>{ const el=document.getElementById('sourceError'); if(el) el.textContent=t; else if(t) showToast(t,'danger'); };
 
   async function connectGarmin(){
-    const key=document.getElementById('garminKey').value.trim(), btn=document.getElementById('garminSave'), show=t=>{ document.getElementById('garminError').textContent=t; };
-    if(!key){ show('Bitte füge den Schlüssel ein.'); return; }
-    show(''); btn.disabled=true; btn.textContent='Wird geprüft …';
+    const key=document.getElementById('garminKey').value.trim(), btn=document.getElementById('sourceSave');
+    if(!key){ sourceError('Bitte füge den Schlüssel ein.'); return; }
+    sourceError(''); btn.disabled=true; btn.textContent='Wird geprüft …';
     const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'connect', key } });
     btn.disabled=false; btn.textContent='Verbinden';
     if(error || !data.ok){
       const e=error?'':data.error;
-      show(e==='key'?'Garmin kennt diesen Schlüssel nicht. Bitte kopiere ihn noch einmal vollständig.':e==='limit'?'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.':'Garmin war nicht erreichbar'+(data&&data.status?' (Fehler '+data.status+')':'')+'. Versuche es später noch einmal.');
+      sourceError(e==='key'?'Garmin kennt diesen Schlüssel nicht. Bitte kopiere ihn noch einmal vollständig.':e==='limit'?'Garmin lässt gerade keine weiteren Abrufe zu. Versuche es später noch einmal.':'Garmin war nicht erreichbar'+(data&&data.status?' (Fehler '+data.status+')':'')+'. Versuche es später noch einmal.');
       return;
     }
-    health.connection={ synced_at:null, connected_at:new Date().toISOString(), ...health.connection, key_error:false };
+    health.sources.garmin={ synced_at:null, connected_at:new Date().toISOString(), ...health.sources.garmin, key_error:false };
     if(!state.garmin){ const h=state.habits.find(x=>/sport/i.test(x.name)&&x.options.length===1); setGarminHabit(h&&h.id); }
-    closeGarminSheet();
-    syncHealth(true);
+    closeSourceSheet();
+    syncHealth('garmin',true);
   }
-  async function disconnectGarmin(){
-    const { data, error } = await sb.functions.invoke('garmin-sync',{ body:{ action:'disconnect' } });
+  /* Schickt zur Anmeldung bei Withings. Zurück kommt man über withings-sync mit ?withings=ok in der Adresse. */
+  async function connectWithings(withKeys){
+    const id=withKeys?document.getElementById('withingsId').value.trim():'', secret=withKeys?document.getElementById('withingsSecret').value.trim():'';
+    if(withKeys && (!id||!secret)){ sourceError('Bitte füge Client ID und Secret ein.'); return; }
+    sourceError('');
+    const { data, error } = await sb.functions.invoke('withings-sync',{ body:{ action:'start', id, secret, back:location.origin+location.pathname } });
+    if(error || !data.ok){ sourceError(!error&&data.error==='key'?'Client ID oder Secret sehen nicht richtig aus. Bitte kopiere beide noch einmal vollständig.':'Das hat nicht geklappt. Bitte versuche es noch einmal.'); return; }
+    location.href=data.url;
+  }
+  function copyWithingsUrl(){
+    navigator.clipboard.writeText(WITHINGS_CALLBACK).then(()=>showToast('Adresse kopiert.'),()=>showToast('Kopieren ging nicht. Bitte markiere die Adresse.','danger'));
+  }
+  const WITHINGS_RETURN={ ok:'Withings ist verbunden.', abgebrochen:'Die Anmeldung bei Withings wurde abgebrochen.', fehler:'Withings hat die Anmeldung nicht angenommen. Bitte prüfe Client ID und Secret.' };
+  let withingsReturn=new URLSearchParams(location.search).get('withings');
+  if(!WITHINGS_RETURN[withingsReturn]) withingsReturn=null;
+  if(withingsReturn){ history.replaceState(null,'',location.pathname+location.hash); activeTab='gesundheit'; }
+  function showWithingsReturn(){
+    if(!withingsReturn) return;
+    showToast(WITHINGS_RETURN[withingsReturn], withingsReturn==='ok'?undefined:'danger');
+    withingsReturn=null;
+  }
+
+  async function disconnectSource(){
+    const k=openSource, { data, error } = await sb.functions.invoke(k+'-sync',{ body:{ action:'disconnect' } });
     if(error || !data.ok){ showToast('Trennen fehlgeschlagen. Bitte erneut versuchen.', 'danger'); return; }
-    health=emptyHealth(); health.loaded=true;
-    closeGarminSheet(); renderHealth();
-    showToast('Garmin getrennt.');
+    delete health.sources[k]; delete health.problem[k];
+    if(k==='garmin') health.activities=[]; else health.days={};
+    closeSourceSheet(); renderHealth();
+    showToast(SOURCES[k].name+' getrennt.');
   }
-  function openGarminSheet(){ document.getElementById('garminOverlay').classList.add('open'); renderGarminSheet(); }
-  function closeGarminSheet(){ document.getElementById('garminOverlay').classList.remove('open'); }
-  function renderGarminSheet(newKey){
-    if(!document.getElementById('garminOverlay').classList.contains('open')) return;
-    const c=health.connection, g=state.garmin||{};
-    const head='<div class="sheethead"><h2>Garmin</h2><button class="iconbtn" onclick="closeGarminSheet()" aria-label="Schließen"><i class="ph ph-x"></i></button></div>';
-    const habits=state.habits.filter(h=>h.options.length===1);
-    document.getElementById('garminCard').innerHTML=head+(newKey||(c&&c.key_error)?(healthProblem()?'<p class="hint">'+healthProblem()+'</p>':'')+KEY_STEPS:
-      '<div class="rows"><button class="row" onclick="syncHealth(true)"'+(health.busy?' disabled':'')+'><i class="ph ph-arrows-clockwise"></i><span class="grow">'+(health.busy?'Wird abgerufen …':'Jetzt abrufen')+'<small>'+syncedText()+'</small></span></button>'+
-      '<button class="row" onclick="renderGarminSheet(true)"><i class="ph ph-key"></i><span class="grow">Neuen Schlüssel eintragen</span><i class="ph ph-caret-right end"></i></button>'+
-      '<button class="row danger" onclick="armConfirm(this,\'Wirklich trennen? Nochmal tippen.\',disconnectGarmin)"><i class="ph ph-plugs"></i><span class="grow">Garmin trennen<small>Löscht Schlüssel und Messwerte aus der App</small></span></button></div>'+
-      '<label class="field">Nach Joggen oder Radfahren abhaken<select onchange="setGarminHabit(this.value)"><option value="">Nichts abhaken</option>'+habits.map(h=>'<option value="'+escapeHtml(h.id)+'"'+(h.id===g.habit?' selected':'')+'>'+escapeHtml(h.name)+'</option>').join('')+'</select></label>');
+  function openSourceSheet(k){ openSource=k; document.getElementById('sourceCard').innerHTML=''; document.getElementById('sourceOverlay').classList.add('open'); renderSourceSheet(); }
+  function closeSourceSheet(){ openSource=null; document.getElementById('sourceOverlay').classList.remove('open'); }
+  function renderSourceSheet(newKey){
+    const k=openSource, card=document.getElementById('sourceCard');
+    if(!k) return;
+    const c=health.sources[k], g=state.garmin||{}, name=SOURCES[k].name, problem=sourceProblem(k);
+    const head='<div class="sheethead"><h2>'+name+'</h2><button class="iconbtn" onclick="closeSourceSheet()" aria-label="Schließen"><i class="ph ph-x"></i></button></div>'+(problem?'<p class="hint">'+problem+'</p>':'');
+    if(newKey || !isConnected(k) || (k==='garmin'&&c.key_error)){
+      if(!newKey && document.getElementById('sourceSave')) return; // Eingaben nicht verwerfen
+      card.innerHTML=head+SOURCE_FORMS[k];
+      return;
+    }
+    const busy=health.busy[k], habits=state.habits.filter(h=>h.options.length===1);
+    card.innerHTML=head+'<div class="rows">'+
+      (c.key_error?'':'<button class="row" onclick="syncHealth(openSource,true)"'+(busy?' disabled':'')+'><i class="ph ph-arrows-clockwise"></i><span class="grow">'+(busy?'Wird abgerufen …':'Jetzt abrufen')+'<small>'+syncedText(k)+'</small></span></button>')+
+      (k==='withings'?'<button class="row" onclick="connectWithings(false)"><i class="ph ph-sign-in"></i><span class="grow">Neu bei Withings anmelden</span><i class="ph ph-caret-right end"></i></button>':'')+
+      '<button class="row" onclick="renderSourceSheet(true)"><i class="ph ph-key"></i><span class="grow">'+(k==='garmin'?'Neuen Schlüssel eintragen':'Client ID und Secret ändern')+'</span><i class="ph ph-caret-right end"></i></button>'+
+      '<button class="row danger" onclick="armConfirm(this,\'Wirklich trennen? Nochmal tippen.\',disconnectSource)"><i class="ph ph-plugs"></i><span class="grow">'+name+' trennen<small>Löscht Zugang und Messwerte aus der App</small></span></button></div>'+
+      (k==='garmin'?'<label class="field">Nach Joggen oder Radfahren abhaken<select onchange="setGarminHabit(this.value)"><option value="">Nichts abhaken</option>'+habits.map(h=>'<option value="'+escapeHtml(h.id)+'"'+(h.id===g.habit?' selected':'')+'>'+escapeHtml(h.name)+'</option>').join('')+'</select></label>':'');
   }
-  function syncedText(){
-    const at=health.connection&&health.connection.synced_at;
+  function syncedText(k){
+    const at=health.sources[k].synced_at;
+    if(health.busy[k]) return at?'Wird abgerufen …':'Der erste Abruf läuft und kann ein paar Minuten dauern';
     if(!at) return 'Noch nicht abgerufen';
     const d=new Date(at);
     return 'Stand '+(fmtDate(d)===fmtDate(new Date())?'heute':shortLabel(fmtDate(d)))+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
   }
 
   function renderHealth(){
-    const box=document.getElementById('healthBody'), c=health.connection;
-    if(!c){
-      if(document.getElementById('garminKey') && box.contains(document.getElementById('garminKey')) && health.loaded) return; // Eingabe nicht verwerfen
-      box.innerHTML=!health.loaded?'<p class="emptytext">'+(health.problem?healthProblem():'Daten werden geladen …')+'</p>':
-        '<section class="panel" style="display:flex;flex-direction:column;gap:12px;padding:16px"><div class="panelhead"><h2>Mit Garmin verbinden</h2></div><p style="margin:-6px 0 0;font-size:15px;line-height:1.45">Danach siehst du hier Joggen, Radfahren, Schlaf, Schritte, HRV und Stress.</p>'+KEY_STEPS+'</section>';
-      return;
-    }
-    const problem=healthProblem();
-    const note='<div class="healthnote"><span>'+(health.busy?(c.synced_at?'Wird abgerufen …':'Der erste Abruf läuft und kann ein paar Minuten dauern.'):problem||syncedText())+'</span><button type="button" class="textbtn" onclick="openGarminSheet()">Garmin</button></div>';
+    const box=document.getElementById('healthBody');
+    if(!health.loaded){ box.innerHTML='<p class="emptytext">'+(health.problem.load?'Die Daten konnten nicht geladen werden. Bitte prüfe deine Verbindung.':'Daten werden geladen …')+'</p>'; return; }
+    const keys=Object.keys(SOURCES), some=keys.some(isConnected);
+    const sources='<section class="panel healthlist"><div class="panelhead"><h2>'+(some?'Quellen':'Woher kommen die Daten?')+'</h2></div>'+keys.map(k=>'<button type="button" class="row" onclick="openSourceSheet(\''+k+'\')"><i class="ph '+SOURCES[k].icon+'"></i><span class="grow">'+SOURCES[k].name+(isConnected(k)?'':' verbinden')+'<small>'+(isConnected(k)?(health.sources[k].key_error?'Zugang abgelaufen':syncedText(k)):SOURCES[k].what)+'</small></span><i class="ph ph-caret-right end"></i></button>').join('')+'</section>';
+    if(!some){ box.innerHTML=sources; return; }
     const period=hv.period, range=periodRange(period,hv.anchor), today=fmtDate(new Date());
     const all=getRangeDates(range[0],range[1]);
     const data={ start:range[0], length:all.length, dates:all.filter(d=>d<=today) };
-    const metrics=HEALTH_METRICS.map(m=>({...m, values:data.dates.map(m.of)}));
-    const known=metrics.filter(m=>m.sum?health.activities.some(a=>a.sport===m.key):Object.values(health.days).some(d=>d[m.key]));
-    if(!known.length){ box.innerHTML=note+(health.busy?'':'<p class="emptytext">Garmin hat noch keine Daten geliefert.</p>'); return; }
+    const known=HEALTH_METRICS.filter(m=>m.sum?health.activities.some(a=>a.sport===m.key):Object.keys(health.days).some(d=>m.of(d)!=null)).map(m=>({...m, values:data.dates.map(d=>m.of(d)??null)}));
+    const top=keys.filter(sourceProblem).map(k=>'<button type="button" class="healthnote" onclick="openSourceSheet(\''+k+'\')">'+sourceProblem(k)+' <b>Ansehen</b></button>').join('');
+    if(!known.length){ box.innerHTML=top+sources+(keys.some(k=>health.busy[k])?'':'<p class="emptytext">Es sind noch keine Daten angekommen.</p>'); return; }
     const metric=known.find(m=>m.key===hv.metric)||known[0];
     const total=m=>{ const v=m.values.filter(x=>x!==null); return !v.length?null:m.sum?v.reduce((a,x)=>a+x,0):meanOf(v); };
+    const duration=min=>min<600?fmtMinutes(min):fmtInt(min/60)+' Std.';
     const tiles=known.map(m=>{
       const v=total(m), list=m.sum?health.activities.filter(a=>a.sport===m.key&&a.day>=range[0]&&a.day<=range[1]):[];
-      const sub=m.sum?list.length+' Mal'+(list.length?', '+(mins=>mins<600?fmtMinutes(mins):fmtInt(mins/60)+' Std.')(Math.round(list.reduce((s,a)=>s+(a.seconds||0),0)/60)):''):m.note;
+      const sub=m.sum?list.length+' Mal'+(list.length?', '+duration(Math.round(list.reduce((s,a)=>s+(a.seconds||0),0)/60)):''):m.note;
       return '<button type="button" class="rbtile" data-metric="'+m.key+'" aria-pressed="'+(m===metric)+'">'+m.name+'<b>'+(v===null?'–':m.fmt(v)+(m.unit?'<span>'+m.unit+'</span>':''))+'</b><small>'+sub+'</small></button>';
     }).join('');
     const isCurrent=range[1]>=today;
-    box.innerHTML=(problem?note:'')+'<div class="segmented wide" role="group" aria-label="Zeitraum">'+[['week','Woche'],['month','Monat'],['year','Jahr']].map(([k,t])=>'<button type="button" data-period="'+k+'" aria-pressed="'+(k===period)+'">'+t+'</button>').join('')+'</div>'+
+    box.innerHTML=top+'<div class="segmented wide" role="group" aria-label="Zeitraum">'+[['week','Woche'],['month','Monat'],['year','Jahr']].map(([k,t])=>'<button type="button" data-period="'+k+'" aria-pressed="'+(k===period)+'">'+t+'</button>').join('')+'</div>'+
       '<div class="rbperiod"><div><h2>'+periodName(period,hv.anchor,range)+'</h2></div><div style="display:flex"><button type="button" class="iconbtn" data-step="-1" aria-label="Zeitraum davor"><i class="ph ph-caret-left"></i></button><button type="button" class="iconbtn" data-step="1" aria-label="Zeitraum danach"'+(isCurrent?' disabled':'')+'><i class="ph ph-caret-right"></i></button></div></div>'+
-      '<div class="healthtiles">'+tiles+'</div><section class="panel rbchart" id="healthChart"></section>'+healthList(range)+'<section class="panel mspanel" id="healthHappy"></section>'+(problem?'':note);
+      '<div class="healthtiles">'+tiles+'</div><section class="panel rbchart" id="healthChart"></section>'+healthList(range)+'<section class="panel mspanel" id="healthHappy"></section>'+sources;
     renderHealthChart(metric, data);
     renderHealthHappiness();
   }
@@ -2491,7 +2532,7 @@
     let body='';
     if(unit==='day') weekendSpans(data.start,days).forEach(([i,n])=>{ body+='<rect class="weekend" x="'+(i/days*W).toFixed(1)+'" width="'+(n/days*W).toFixed(1)+'" y="0" height="144" rx="4"/>'; });
     const sel=hv.selected===null?null:buckets.find(b=>hv.selected>=b.from&&hv.selected<=b.to);
-    const color=m.key==='sleep'||m.key==='hrv'?'var(--score-3)':'var(--score-2)';
+    const color=m.key==='sleep'||m.key==='nightpulse'?'var(--score-3)':'var(--score-2)';
     if(sel) body+='<rect x="'+(sel.from/days*W).toFixed(1)+'" width="'+((sel.to-sel.from+1)/days*W).toFixed(1)+'" y="0" height="144" rx="3" fill="var(--select)" fill-opacity=".8"/>';
     if(max>=1) marks.forEach(v=>{ body+='<line x1="0" x2="'+W+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" stroke="var(--panel-2)"/>'; });
     buckets.forEach(b=>{
@@ -2527,13 +2568,13 @@
     const color=()=>'var(--happy-2)', group=(label,v)=>({label, sub:v.length+' T.', value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null});
     const chart=(title,groups)=>'<h3>'+title+'</h3>'+valueBars(W,groups,76,8,fmtPlain,color,'Happiness, '+title+': '+groups.map(g=>g.label+' '+(g.value===null?'zu wenig Daten':fmtPlain(g.value))).join(', '));
     const happy=Object.entries(state.happiness||{}).filter(([,v])=>v!=null);
-    const nights=happy.map(([d,v])=>[dayValue('sleep','seconds')(d),v]).filter(x=>x[0]!==null).map(([s,v])=>[s/3600,v]);
+    const nights=happy.map(([d,v])=>[dayValue('sleep','seconds')(d),v]).filter(x=>x[0]).map(([s,v])=>[s/3600,v]);
     const first=health.activities.length?health.activities[health.activities.length-1].day:null;
     const trained=new Set(health.activities.filter(a=>a.sport!=='other').map(a=>a.day)), since=happy.filter(([d])=>first&&d>=first);
     const parts=[];
     if(nights.length>=MIN_DAYS_PER_BAR) parts.push(chart('Nach Schlaf in Stunden',[['unter 6',0,6],['6 bis 7',6,7],['7 bis 8',7,8],['ab 8',8,99]].map(([l,a,b])=>group(l,nights.filter(x=>x[0]>=a&&x[0]<b).map(x=>x[1])))));
     if(since.length>=MIN_DAYS_PER_BAR && trained.size) parts.push(chart('Nach Training',[group('Joggen oder Rad',since.filter(([d])=>trained.has(d)).map(x=>x[1])),group('ohne',since.filter(([d])=>!trained.has(d)).map(x=>x[1]))]));
-    box.innerHTML='<h2>Zusammenhang mit Happiness</h2>'+(parts.length?'<p>Schnitt über alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen</p>'+parts.join(''):'<p>Hier erscheint etwas, sobald es '+MIN_DAYS_PER_BAR+' Tage mit Happiness und Garmin-Daten gibt.</p>');
+    box.innerHTML='<h2>Zusammenhang mit Happiness</h2>'+(parts.length?'<p>Schnitt über alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen</p>'+parts.join(''):'<p>Hier erscheint etwas, sobald es '+MIN_DAYS_PER_BAR+' Tage mit Happiness und Messwerten gibt.</p>');
   }
 
   document.getElementById('screen-gesundheit').addEventListener('click', e=>{

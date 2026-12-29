@@ -1,10 +1,9 @@
-// Holt Aktivitäten, Schlaf, HRV, Schritte und Stress über Garmins persönliche Schnittstelle.
+// Holt Aktivitäten über Garmins persönliche Schnittstelle. Schritte, Schlaf und Puls kommen aus withings-sync.
 // Aufruf nur mit angemeldetem Nutzer: { action: "connect", key } | { action: "sync", today } | { action: "disconnect" }
 // Der Garmin-Schlüssel steht in health_connections und verlässt den Server nur in Richtung Garmin.
 const GARMIN = "https://personal.connectapi.garmin.com";
 const DB = Deno.env.get("SUPABASE_URL") + "/rest/v1/";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const FIRST_DAYS = 365; // so weit reicht der erste Abruf bei Tageswerten zurück, Aktivitäten kommen alle
 const OVERLAP_DAYS = 14; // Uhren übertragen manchmal verspätet, deshalb die letzten Tage immer neu holen
 const PAGE = 100;
 
@@ -74,12 +73,6 @@ function num(o: any, ...paths: string[]): number | null {
   return null;
 }
 
-// Garmin verpackt Tageslisten unterschiedlich, gesucht ist immer die Liste mit calendarDate.
-function dayList(v: any): any[] {
-  if (Array.isArray(v)) return v.some((x) => x?.calendarDate) ? v.filter((x) => x?.calendarDate) : v.flatMap(dayList);
-  return v && typeof v === "object" ? Object.values(v).flatMap(dayList) : [];
-}
-
 function sportOf(type: string): string {
   if (/(^|_)run(ning)?($|_)/.test(type)) return "run";
   if (/(cycling|biking|_ride$|bmx|cyclocross)/.test(type) && !/motor/.test(type)) return "ride";
@@ -99,38 +92,6 @@ function activityRow(a: any): Row | null {
     },
   };
 }
-
-// Tageswerte: Pfad, größter erlaubter Zeitraum je Abruf und die Felder für die App. null heißt kein Wert an dem Tag.
-const DAILY: Record<string, { span: number; path: (a: string, b: string) => string; data: (d: any) => Record<string, unknown> | null }> = {
-  sleep: {
-    span: 28,
-    path: (a, b) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${a}&endDate=${b}`,
-    data: (d) => {
-      const seconds = num(d, "sleepTimeSeconds", "totalSleepSeconds", "values.sleepTimeSeconds", "values.totalSleepSeconds");
-      return seconds ? {
-        seconds, deep: num(d, "deepSleepSeconds", "values.deepSleepSeconds", "values.deepTime"), light: num(d, "lightSleepSeconds", "values.lightSleepSeconds", "values.lightTime"),
-        rem: num(d, "remSleepSeconds", "values.remSleepSeconds", "values.remTime"), awake: num(d, "awakeSleepSeconds", "values.awakeSleepSeconds", "values.awakeTime"),
-        score: num(d, "sleepScores.overall.value", "values.sleepScore"),
-      } : null;
-    },
-  },
-  hrv: {
-    span: 28,
-    path: (a, b) => `/hrv-service/hrv/daily/${a}/${b}`,
-    data: (d) => { const value = num(d, "lastNightAvg"); return value ? { value } : null; },
-  },
-  steps: {
-    span: 28,
-    path: (a, b) => `/usersummary-service/stats/steps/daily/${a}/${b}`,
-    data: (d) => { const value = num(d, "totalSteps", "steps", "values.totalSteps"); return value ? { value } : null; },
-  },
-  stress: {
-    span: 28,
-    path: (a, b) => `/usersummary-service/stats/stress/daily/${a}/${b}`,
-    // Garmin meldet negative Werte, wenn an dem Tag nicht gemessen wurde.
-    data: (d) => { const value = num(d, "values.overallStressLevel", "overallStressLevel", "avgStressLevel", "averageStressLevel"); return value && value > 0 ? { value } : null; },
-  },
-};
 
 async function save(user: string, rows: Row[]) {
   // Doppelte Schlüssel in einem Schwung lehnt die Datenbank ab.
@@ -159,25 +120,6 @@ async function syncActivities(user: string, token: string, from: string | null) 
   }
 }
 
-async function syncDaily(user: string, token: string, kind: string, from: string, today: string) {
-  const { span, path, data } = DAILY[kind];
-  let days = 0, used = 0, fields = "";
-  for (let end = today; end >= from; end = plusDays(end, -span)) {
-    const start = plusDays(end, 1 - span) > from ? plusDays(end, 1 - span) : from;
-    const list = dayList(await garmin(token, path(start, end)));
-    const rows: Row[] = [];
-    for (const d of list) {
-      const day = String(d.calendarDate).slice(0, 10), values = data(d);
-      if (values) rows.push({ kind, id: day, day, data: values, raw: d });
-    }
-    days += list.length; used += rows.length;
-    if (list.length && !fields) fields = Object.keys(list[0]).join(",");
-    await save(user, rows);
-  }
-  // Nur Feldnamen ins Protokoll, keine Messwerte.
-  if (days && !used) console.warn(kind + ": keine Werte erkannt, Felder: " + fields);
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -185,11 +127,11 @@ Deno.serve(async (req: Request) => {
     const user = await userId(req);
     if (!user) return json({ error: "auth" }, 401);
     const body = await req.json().catch(() => null);
-    const mine = "health_connections?user_id=eq." + user;
+    const mine = "health_connections?source=eq.garmin&user_id=eq." + user;
 
     if (body?.action === "disconnect") {
       await db("DELETE", mine);
-      await db("DELETE", "health_data?user_id=eq." + user);
+      await db("DELETE", "health_data?kind=eq.activity&user_id=eq." + user);
       return json({ ok: true });
     }
 
@@ -200,9 +142,9 @@ Deno.serve(async (req: Request) => {
       catch (e) {
         if (!(e instanceof GarminError)) throw e;
         console.warn("Schlüssel prüfen: Garmin " + e.status);
-        return json({ error: e.status === 429 ? "limit" : e.status === 401 || e.status === 400 ? "key" : "garmin", status: e.status });
+        return json({ error: e.status === 429 ? "limit" : e.status === 401 || e.status === 400 ? "key" : "source", status: e.status });
       }
-      await db("POST", "health_connections?on_conflict=user_id", { user_id: user, api_key: key, key_error: false, connected_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
+      await db("POST", "health_connections?on_conflict=user_id,source", { user_id: user, source: "garmin", secrets: { key }, key_error: false, connected_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal");
       return json({ ok: true });
     }
 
@@ -210,38 +152,27 @@ Deno.serve(async (req: Request) => {
     const today = String(body.today ?? "");
     // Das Datum kommt vom Gerät, weil der Server die Zeitzone nicht kennt. Mehr als einen Tag darf es nicht abweichen.
     if (!/^\d{4}-\d\d-\d\d$/.test(today) || Math.abs(Date.parse(today) - Date.now()) > 2 * 864e5) return json({ error: "date" }, 400);
-    const [connection] = await db("GET", mine + "&select=api_key,synced");
+    const [connection] = await db("GET", mine + "&select=secrets,synced_to");
     if (!connection) return json({ error: "none" });
 
     let token: string;
-    try { token = await garminToken(connection.api_key); }
+    try { token = await garminToken(connection.secrets.key); }
     catch (e) {
       if (!(e instanceof GarminError)) throw e;
       console.warn("Anmelden: Garmin " + e.status);
-      if (e.status !== 401) return json({ error: e.status === 429 ? "limit" : "garmin", status: e.status });
+      if (e.status !== 401) return json({ error: e.status === 429 ? "limit" : "source", status: e.status });
       await db("PATCH", mine, { key_error: true });
       return json({ error: "key" });
     }
 
-    const synced: Record<string, string> = { ...connection.synced }, failed: string[] = [];
-    let limited = false;
-    for (const kind of ["activity", ...Object.keys(DAILY)]) {
-      const from = synced[kind] ? plusDays(synced[kind], -OVERLAP_DAYS) : null;
-      try {
-        if (kind === "activity") await syncActivities(user, token, from);
-        else await syncDaily(user, token, kind, from ?? plusDays(today, 1 - FIRST_DAYS), today);
-        synced[kind] = today;
-        await db("PATCH", mine, { synced });
-      } catch (e) {
-        console.error(kind + " fehlgeschlagen: " + (e instanceof Error ? e.message : e));
-        failed.push(kind);
-        if (e instanceof GarminError && e.status === 429) { limited = true; break; }
-      }
+    try {
+      await syncActivities(user, token, connection.synced_to ? plusDays(connection.synced_to, -OVERLAP_DAYS) : null);
+    } catch (e) {
+      console.error("Aktivitäten fehlgeschlagen: " + (e instanceof Error ? e.message : e));
+      return json({ error: e instanceof GarminError && e.status === 429 ? "limit" : "source" });
     }
-    if (limited) return json({ error: "limit", failed });
-    if (failed.length === 1 + Object.keys(DAILY).length) return json({ error: "garmin", failed });
-    await db("PATCH", mine, { synced_at: new Date().toISOString(), key_error: false });
-    return json({ ok: true, failed });
+    await db("PATCH", mine, { synced_to: today, synced_at: new Date().toISOString(), key_error: false });
+    return json({ ok: true });
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
     return json({ error: "server" }, 500);
