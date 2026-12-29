@@ -73,6 +73,7 @@ function number(value: string): number | null {
 }
 
 const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+const minuteOf = (t: number) => new Date(t).toISOString().slice(0, 16); // Ortszeit, siehe time()
 const mean = (list: number[]) => list.reduce((a, x) => a + x, 0) / list.length;
 
 // Holt zusammengehörige Listen und prüft, ob sie zusammenpassen. Leere Felder sind erlaubt, etwa ohne Pulsmessung.
@@ -95,10 +96,20 @@ function withoutFirstDay<T>(days: Map<string, T>): Map<string, T> {
   return days;
 }
 
-function group(list: { t: number; v: number }[]): Map<string, number[]> {
-  const days = new Map<string, number[]>();
-  for (const { t, v } of list) days.set(dayOf(t), [...(days.get(dayOf(t)) ?? []), v]);
+type Sample = { t: number; v: number };
+function group(list: Sample[]): Map<string, Sample[]> {
+  const days = new Map<string, Sample[]>();
+  for (const x of list) {
+    const day = dayOf(x.t), known = days.get(day);
+    if (known) known.push(x); else days.set(day, [x]);
+  }
   return days;
+}
+// 24 Werte, einer je Stunde, oder null, wo nichts gemessen wurde.
+function byHour(list: Sample[], combine: (v: number[]) => number): (number | null)[] {
+  const hours: number[][] = Array.from({ length: 24 }, () => []);
+  for (const { t, v } of list) hours[new Date(t).getUTCHours()].push(v);
+  return hours.map((v) => (v.length ? Math.round(combine(v)) : null));
 }
 
 type Night = { start: number; end: number; seconds: number; deep: number; light: number; rem: number };
@@ -140,7 +151,7 @@ function sleepProblem(fields: Record<string, string[]>, rows: string[][]): strin
   return `${rows.length} Einträge zum Schlaf, aber nur „Im Bett“ oder „Wach“`;
 }
 
-type Row = { kind: string; id: string; day: string; data: Record<string, number | null> };
+type Row = { kind: string; id: string; day: string; data: Record<string, unknown> };
 function readBody(body: unknown): { rows: Row[]; note: string } {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new InputError("Der Kurzbefehl hat kein JSON geschickt. Wähle bei „Haupttext anfordern“ JSON aus.");
   // Groß- und Kleinschreibung, Leerzeichen und Striche in den Feldnamen sind egal.
@@ -162,11 +173,16 @@ function readBody(body: unknown): { rows: Row[]; note: string } {
   const rows: Row[] = [];
   for (const day of new Set([...stepDays.keys(), ...pulseDays.keys()])) {
     const s = stepDays.get(day), p = pulseDays.get(day);
-    rows.push({ kind: "day", id: day, day, data: { steps: s ? Math.round(s.reduce((a, x) => a + x, 0)) : null, pulse: p ? Math.round(mean(p) * 10) / 10 : null } });
+    const beats = p?.map((x) => x.v), sum = (v: number[]) => v.reduce((a, x) => a + x, 0);
+    rows.push({ kind: "day", id: day, day, data: {
+      steps: s ? Math.round(sum(s.map((x) => x.v))) : null, stepHours: s ? byHour(s, sum) : null,
+      pulse: beats ? Math.round(mean(beats) * 10) / 10 : null, low: beats ? Math.round(beats.reduce((a, x) => Math.min(a, x))) : null,
+      high: beats ? Math.round(beats.reduce((a, x) => Math.max(a, x))) : null, pulseHours: p ? byHour(p, mean) : null,
+    } });
   }
   for (const [day, n] of sleep) {
     const beats = pulse.filter((x) => x.t >= n.start && x.t <= n.end).map((x) => x.v);
-    rows.push({ kind: "sleep", id: day, day, data: { seconds: n.seconds, deep: n.deep || null, light: n.light || null, rem: n.rem || null, pulse: beats.length >= 3 ? Math.round(mean(beats) * 10) / 10 : null } });
+    rows.push({ kind: "sleep", id: day, day, data: { start: minuteOf(n.start), end: minuteOf(n.end), seconds: n.seconds, deep: n.deep || null, light: n.light || null, rem: n.rem || null, pulse: beats.length >= 3 ? Math.round(mean(beats) * 10) / 10 : null } });
   }
   const count = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
   return { rows, note: `Angekommen: Schritte für ${count(stepDays.size, "Tag", "Tage")}, Schlaf für ${count(sleep.size, "Nacht", "Nächte")}, Puls für ${count(pulseDays.size, "Tag", "Tage")}${sleep.size ? "" : ". " + sleepProblem(fields, sleepRows)}` };

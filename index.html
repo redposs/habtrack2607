@@ -123,7 +123,7 @@
   .rbrows .band{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--weekend);}
   .rbaxis text{font-size:12px;fill:var(--ink-muted);}
   .rbchart text{font-size:12px;fill:var(--ink-muted);}
-  .rbchart text:not(.callouttext){paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-opacity:.8;}
+  .rbchart text:not(.callouttext):not(.inbar){paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-opacity:.8;}
   .rbchart h3{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
 
   /* ---------- Seite Muster ---------- */
@@ -228,9 +228,22 @@
   #screen-gesundheit button{font-family:inherit;cursor:pointer;} #screen-gesundheit .rbtile{color:inherit;}
   #screen-gesundheit button:focus-visible{outline:2px solid var(--score-3);outline-offset:2px;}
   #healthBody{display:contents;}
-  .healthtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .healthtiles .rbtile{display:flex;flex-direction:column;} .healthtiles .rbtile b{font-size:30px;}
-  .healthtiles .rbtile b span{margin-left:4px;font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:0;}
+  #healthBack{margin:0 -4px 0 -14px;} #healthBack[hidden]{display:none;} #healthBack:not([hidden]) + h1{flex:1;}
+  .healthchips{display:flex;gap:6px;} .healthchips button{flex:1 1 auto;height:44px;padding:0 6px;border:none;border-radius:var(--radius-pill);background:var(--panel);font-size:14px;font-weight:var(--weight-semibold);color:var(--ink-muted);}
+  .healthchips button[aria-pressed=true]{background:var(--score-3);color:var(--on-accent);}
+  .healthlead{padding:14px 16px;} .healthlead h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
+  .healthlead b,.healthcard b{display:block;font-size:34px;line-height:1.2;font-weight:var(--weight-bold);letter-spacing:-1px;} .healthcard b{font-size:28px;}
+  .healthlead b span,.healthcard b span{margin-left:6px;font-size:var(--text-base);font-weight:var(--weight-semibold);letter-spacing:0;}
+  .healthlead p{margin:2px 0 0;font-size:var(--text-base);line-height:1.45;color:var(--ink-muted);} .healthlead strong{font-weight:var(--weight-semibold);color:var(--ink);}
+  .healthkey{min-height:20px;margin:0 4px;}
+  .healthcard{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px;border:none;text-align:left;color:inherit;} .healthcard .grow{flex:1;min-width:0;} .healthcard svg{flex:none;max-width:42%;overflow:visible;}
+  .healthcard .name{font-size:16px;font-weight:var(--weight-semibold);} .healthcard .name .ph{font-size:14px;color:var(--ink-muted);vertical-align:-1px;}
+  .healthcard small{display:block;font-size:13px;line-height:18px;color:var(--ink-muted);} .healthcard .odd{font-weight:var(--weight-semibold);color:var(--score-3);} .healthcard .odd.bad{color:var(--score-neg-text);}
+  .healthstats{display:flex;gap:10px;margin:8px 0 4px;} .healthstats div{flex:1;min-width:0;} .healthstats b{display:block;font-size:18px;letter-spacing:-.3px;white-space:nowrap;} .healthstats small{display:block;font-size:12px;line-height:17px;color:var(--ink-muted);}
+  .say{margin:4px 0 6px;font-size:14px;line-height:1.45;color:var(--ink-muted);} .rbkey b{font-weight:var(--weight-semibold);}
+  .rbkey i.box{height:10px;} .rbkey i.dot{width:8px;height:8px;border-radius:50%;}
+  .rbchart text.strong{font-weight:var(--weight-semibold);fill:var(--ink);} .rbchart .strong tspan{font-weight:var(--weight-regular);fill:var(--ink-muted);} .rbchart text.inbar{stroke:none;font-weight:var(--weight-semibold);}
+  .healtheffects .mshead{flex-wrap:wrap;} .healtheffects .mshead + p{margin-bottom:6px;} .healtheffects .msrow{color:inherit;grid-template-columns:minmax(0,112px) 1fr 66px;} .healtheffects .msrow .diff{font-size:14px;white-space:nowrap;} .healtheffects .msdot.with,.healtheffects .msrow .dots .msdot.with{background:var(--score-3);}
   .healthlist{padding:12px 16px 4px;} .healthlist .row{font-size:var(--text-base);} .healthlist .row .value{white-space:nowrap;}
   .healthlist .row:first-of-type{border-top:none;}
   .healthnote{margin:0 4px;padding:6px 0;border:none;background:none;text-align:left;font-size:14px;line-height:1.4;color:var(--score-neg-text);}
@@ -506,7 +519,8 @@
   <!-- GESUNDHEIT -->
   <div id="screen-gesundheit" class="screen" style="display:none">
     <header class="dayhead" style="align-items:center">
-      <h1 style="font-size:24px">Gesundheit und Aktivit&auml;t</h1>
+      <button type="button" class="iconbtn" id="healthBack" aria-label="Zur&uuml;ck zur &Uuml;bersicht" hidden><i class="ph ph-caret-left"></i></button>
+      <h1 style="font-size:24px" id="healthTitle">Gesundheit und Aktivit&auml;t</h1>
       <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
     </header>
     <div id="healthBody"></div>
@@ -2305,21 +2319,31 @@
   };
   function emptyHealth(){ return { loaded:false, loading:false, busy:{}, sources:{}, activities:[], days:{}, problem:{} }; }
   let health=emptyHealth(), openSource=null;
-  const hv={ period:'month', anchor:new Date(), metric:null, selected:null, all:false };
+  /* view: sport oder body, detail: geöffneter Messwert, selected: angetippte Spalte {id, i}. */
+  const hv={ view:null, sport:'all', detail:null, period:'month', anchor:new Date(), selected:null, all:false, effects:'diff', open:null };
 
   const fmtKm=m=>{ const km=m/1000; return km>=100?fmtInt(km):fmtPlain(km); };
   const fmtClock=sec=>{ const min=Math.round(sec/60); return Math.floor(min/60)+':'+String(min%60).padStart(2,'0'); };
   const dayValue=(kind,key)=>d=>{ const x=(health.days[d]||{})[kind]; return x?x[key]:null; };
-  const metersOf=sport=>d=>{ const a=health.activities.filter(x=>x.day===d&&x.sport===sport); return a.length?a.reduce((s,x)=>s+(x.meters||0),0):null; };
-  /* sum: Werte werden zusammengezählt, sonst gilt der Schnitt. scale: Einheit der Hilfslinien. */
-  const HEALTH_METRICS=[
-    { key:'run', name:'Joggen', unit:'km', sum:true, of:metersOf('run'), fmt:fmtKm, scale:1000 },
-    { key:'ride', name:'Radfahren', unit:'km', sum:true, of:metersOf('ride'), fmt:fmtKm, scale:1000 },
-    { key:'sleep', name:'Schlaf', unit:'Std.', note:'Schnitt pro Nacht', of:dayValue('sleep','seconds'), fmt:fmtClock, scale:3600 },
-    { key:'steps', name:'Schritte', unit:'', note:'Schnitt pro Tag', of:dayValue('day','steps'), fmt:fmtInt, scale:1 },
-    { key:'pulse', name:'Puls am Tag', unit:'bpm', note:'Schnitt pro Tag', of:dayValue('day','pulse'), fmt:fmtInt, scale:1 },
-    { key:'nightpulse', name:'Puls nachts', unit:'bpm', note:'Schnitt pro Nacht', of:dayValue('sleep','pulse'), fmt:fmtInt, scale:1 }
-  ];
+  /* Messwerte aus Apple Health. more: höherer Wert ist eher gut (1) oder schlecht (-1), scale: Unterschied, ab dem ein Balken die volle Breite haben darf, night: gehört zur Nacht auf den Tag. */
+  const BODY={
+    sleep:{ name:'Schlaf', unit:'Std.', of:dayValue('sleep','seconds'), fmt:fmtClock, diff:v=>signed(v/60)+' Min.', more:1, scale:900, night:true, words:['länger','kürzer'] },
+    night:{ name:'Puls nachts', unit:'bpm', of:dayValue('sleep','pulse'), fmt:fmtInt, mean:fmtPlain, diff:v=>fmtDecimal(v)+' bpm', more:-1, scale:2, night:true, words:['höher','niedriger'] },
+    pulse:{ name:'Puls am Tag', unit:'bpm', of:dayValue('day','pulse'), fmt:fmtInt, mean:fmtPlain, diff:v=>fmtDecimal(v)+' bpm', more:-1, scale:2, words:['höher','niedriger'] },
+    steps:{ name:'Schritte', unit:'', of:dayValue('day','steps'), fmt:fmtInt, diff:v=>signed(v), more:1, scale:1000, words:['mehr','weniger'] }
+  };
+  const signed=v=>{ const n=Math.round(v); return (n>0?'+':n<0?'−':'')+fmtInt(Math.abs(n)); };
+  const SPORTS={ run:'Joggen', ride:'Radfahren', other:'Weitere' };
+  /* Garmin-Kennung: [Name, Symbol]. Unbekannte Sportarten behalten den Namen aus Garmin. */
+  const SPORT_TYPES={
+    walking:['Spaziergang','ph-person-simple-walk'], hiking:['Wandern','ph-mountains'], strength_training:['Kraft','ph-barbell'], yoga:['Yoga','ph-person-simple-tai-chi'],
+    pilates:['Pilates','ph-person-simple-tai-chi'], lap_swimming:['Schwimmen','ph-person-simple-swim'], open_water_swimming:['Schwimmen','ph-person-simple-swim'],
+    indoor_cardio:['Cardio','ph-heartbeat'], hiit:['Intervalltraining','ph-timer'], elliptical:['Crosstrainer','ph-heartbeat'], indoor_rowing:['Rudern','ph-boat']
+  };
+  const sportName=a=>a.sport==='other'?(SPORT_TYPES[a.type]||[a.name||'Aktivität'])[0]:SPORTS[a.sport];
+  const sportIcon=a=>a.sport==='run'?'ph-person-simple-run':a.sport==='ride'?'ph-person-simple-bike':(SPORT_TYPES[a.type]||[,'ph-heartbeat'])[1];
+  const isTraining=a=>a.type!=='walking';
+  const MIN_DAYS_FOR_USUAL=14;
 
   const isConnected=k=>!!(health.sources[k]&&health.sources[k].connected_at);
   async function loadHealth(){
@@ -2343,16 +2367,18 @@
     if(isConnected('garmin') && !c.key_error && (!c.synced_at || Date.now()-Date.parse(c.synced_at)>SYNC_EVERY_MS)) syncGarmin(false);
   }
 
+  /* Weitere Werte stehen nur in Garmins Originaldaten: Sekunden je Pulszone, Bestzeiten in Sekunden, Sätze beim Krafttraining. */
+  const ACTIVITY_FIELDS='z1:raw->hrTimeInZone_1,z2:raw->hrTimeInZone_2,z3:raw->hrTimeInZone_3,z4:raw->hrTimeInZone_4,z5:raw->hrTimeInZone_5,vo2:raw->vO2MaxValue,best1:raw->fastestSplit_1000,best5:raw->fastestSplit_5000,best10:raw->fastestSplit_10000,best40:raw->fastestSplit_40000,sets:raw->totalSets';
   /* Die Datenbank liefert höchstens 1000 Zeilen auf einmal. */
   async function readHealth(target, userId){
     const rows=[];
     for(let from=0;;from+=1000){
-      const { data, error } = await sb.from('health_data').select('kind,id,day,data').eq('user_id',userId).order('kind').order('id').range(from,from+999);
+      const { data, error } = await sb.from('health_data').select('kind,id,day,data,'+ACTIVITY_FIELDS).eq('user_id',userId).order('kind').order('id').range(from,from+999);
       if(error) throw error;
       rows.push(...data);
       if(data.length<1000) break;
     }
-    target.activities=rows.filter(r=>r.kind==='activity').map(r=>({id:r.id, day:r.day, ...r.data})).sort((a,b)=>(b.day+b.start).localeCompare(a.day+a.start));
+    target.activities=rows.filter(r=>r.kind==='activity').map(({id,day,data,z1,z2,z3,z4,z5,vo2,best1,best5,best10,best40,sets})=>({id, day, ...data, zones:[z1,z2,z3,z4,z5].map(z=>z||0), vo2, best1, best5, best10, best40, sets})).sort((a,b)=>(b.day+b.start).localeCompare(a.day+a.start));
     target.days={};
     rows.forEach(r=>{ if(r.kind!=='activity') (target.days[r.day]=target.days[r.day]||{})[r.kind]=r.data; });
   }
@@ -2495,109 +2521,466 @@
     return 'Stand '+(fmtDate(d)===fmtDate(new Date())?'heute':shortLabel(fmtDate(d)))+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
   }
 
+  const sumOf=(list,key)=>list.reduce((s,a)=>s+(a[key]||0),0);
+  const medianOf=v=>{ const s=[...v].sort((a,b)=>a-b), n=s.length; return !n?null:n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2; };
+  const deviation=v=>{ const m=meanOf(v); return Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/v.length); };
+  const fmtHours=sec=>{ const min=Math.round(sec/60); return min<600?fmtMinutes(min):fmtInt(min/60)+' Std.'; };
+  const fmtTime=sec=>{ const s=Math.round(sec), h=Math.floor(s/3600), m=Math.floor(s%3600/60), r=String(s%60).padStart(2,'0'); return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r; };
+  const healthDay=d=>parseDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+  const longDay=d=>parseDate(d).toLocaleDateString('de-DE',{day:'numeric',month:'long',...(d.slice(0,4)===fmtDate(new Date()).slice(0,4)?{}:{year:'numeric'})});
+  const monthText=d=>parseDate(d).toLocaleDateString('de-DE',{month:'long'});
+  const times=(n,one,many)=>n+' '+(n===1?one:many);
+
   function renderHealth(){
-    const box=document.getElementById('healthBody');
+    const box=document.getElementById('healthBody'), detail=hv.view==='body'&&hv.detail;
+    document.getElementById('healthTitle').textContent=detail?BODY[detail].name:'Gesundheit und Aktivität';
+    document.getElementById('healthBack').hidden=!detail;
     if(!health.loaded){ box.innerHTML='<p class="emptytext">'+(health.problem.load?'Die Daten konnten nicht geladen werden. Bitte prüfe deine Verbindung.':'Daten werden geladen …')+'</p>'; return; }
-    const keys=Object.keys(SOURCES), some=keys.some(isConnected);
-    const sources='<section class="panel healthlist"><div class="panelhead"><h2>'+(some?'Quellen':'Woher kommen die Daten?')+'</h2></div>'+keys.map(k=>'<button type="button" class="row" onclick="openSourceSheet(\''+k+'\')"><i class="ph '+SOURCES[k].icon+'"></i><span class="grow">'+SOURCES[k].name+(isConnected(k)?'':' verbinden')+'<small>'+(isConnected(k)?(health.sources[k].key_error?'Zugang abgelaufen':syncedText(k)):SOURCES[k].what)+'</small></span><i class="ph ph-caret-right end"></i></button>').join('')+'</section>';
-    if(!some){ box.innerHTML=sources; return; }
-    const period=hv.period, range=periodRange(period,hv.anchor), today=fmtDate(new Date());
-    const all=getRangeDates(range[0],range[1]);
-    const data={ start:range[0], length:all.length, dates:all.filter(d=>d<=today) };
-    const known=HEALTH_METRICS.filter(m=>m.sum?health.activities.some(a=>a.sport===m.key):Object.keys(health.days).some(d=>m.of(d)!=null)).map(m=>({...m, values:data.dates.map(d=>m.of(d)??null)}));
-    const top=keys.filter(sourceProblem).map(k=>'<button type="button" class="healthnote" onclick="openSourceSheet(\''+k+'\')">'+escapeHtml(sourceProblem(k))+' <b>Ansehen</b></button>').join('');
-    if(!known.length){ box.innerHTML=top+sources+(keys.some(k=>health.busy[k])?'':'<p class="emptytext">Es sind noch keine Daten angekommen.</p>'); return; }
-    const metric=known.find(m=>m.key===hv.metric)||known[0];
-    const total=m=>{ const v=m.values.filter(x=>x!==null); return !v.length?null:m.sum?v.reduce((a,x)=>a+x,0):meanOf(v); };
-    const duration=min=>min<600?fmtMinutes(min):fmtInt(min/60)+' Std.';
-    const tiles=known.map(m=>{
-      const v=total(m), list=m.sum?health.activities.filter(a=>a.sport===m.key&&a.day>=range[0]&&a.day<=range[1]):[];
-      const sub=m.sum?list.length+' Mal'+(list.length?', '+duration(Math.round(list.reduce((s,a)=>s+(a.seconds||0),0)/60)):''):m.note;
-      return '<button type="button" class="rbtile" data-metric="'+m.key+'" aria-pressed="'+(m===metric)+'">'+m.name+'<b>'+(v===null?'–':m.fmt(v)+(m.unit?'<span>'+m.unit+'</span>':''))+'</b><small>'+sub+'</small></button>';
-    }).join('');
-    const isCurrent=range[1]>=today;
-    box.innerHTML=top+'<div class="segmented wide" role="group" aria-label="Zeitraum">'+[['week','Woche'],['month','Monat'],['year','Jahr']].map(([k,t])=>'<button type="button" data-period="'+k+'" aria-pressed="'+(k===period)+'">'+t+'</button>').join('')+'</div>'+
-      '<div class="rbperiod"><div><h2>'+periodName(period,hv.anchor,range)+'</h2></div><div style="display:flex"><button type="button" class="iconbtn" data-step="-1" aria-label="Zeitraum davor"><i class="ph ph-caret-left"></i></button><button type="button" class="iconbtn" data-step="1" aria-label="Zeitraum danach"'+(isCurrent?' disabled':'')+'><i class="ph ph-caret-right"></i></button></div></div>'+
-      '<div class="healthtiles">'+tiles+'</div><section class="panel rbchart" id="healthChart"></section>'+healthList(range)+'<section class="panel mspanel" id="healthHappy"></section>'+sources;
-    renderHealthChart(metric, data);
-    renderHealthHappiness();
-  }
-
-  function renderHealthChart(m, data){
-    const box=document.getElementById('healthChart'), W=Math.max(200,box.clientWidth-32), days=data.length, unit=chartUnit(days);
-    const buckets=bucketize(data,m.values,unit);
-    if(m.sum) buckets.forEach(b=>{ const v=m.values.slice(b.from,b.to+1).filter(x=>x!==null); b.value=v.length?v.reduce((a,x)=>a+x,0):null; });
-    const per=unit==='day'?'Tag':unit==='week'?'Woche':'Monat';
-    const title='<h3>'+m.name+'</h3>';
-    const vals=buckets.map(b=>b.value).filter(v=>v!==null);
-    if(!vals.length){ box.innerHTML=title+'<p class="emptytext">Keine Daten in diesem Zeitraum.</p>'; return; }
-    const max=Math.max(...vals)/m.scale, H=162, y=v=>140-v/max*118;
-    const step=niceTick(max), marks=step*2<=max?[step,step*2]:[step];
-    let body='';
-    if(unit==='day') weekendSpans(data.start,days).forEach(([i,n])=>{ body+='<rect class="weekend" x="'+(i/days*W).toFixed(1)+'" width="'+(n/days*W).toFixed(1)+'" y="0" height="144" rx="4"/>'; });
-    const sel=hv.selected===null?null:buckets.find(b=>hv.selected>=b.from&&hv.selected<=b.to);
-    const color=m.key==='sleep'||m.key==='nightpulse'?'var(--score-3)':'var(--score-2)';
-    if(sel) body+='<rect x="'+(sel.from/days*W).toFixed(1)+'" width="'+((sel.to-sel.from+1)/days*W).toFixed(1)+'" y="0" height="144" rx="3" fill="var(--select)" fill-opacity=".8"/>';
-    if(max>=1) marks.forEach(v=>{ body+='<line x1="0" x2="'+W+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" stroke="var(--panel-2)"/>'; });
-    buckets.forEach(b=>{
-      if(b.value===null) return;
-      const w=Math.min(28,Math.max(1.5,(b.to-b.from+1)/days*W*.76)), h=Math.max(2,140-y(b.value/m.scale));
-      body+='<rect x="'+((b.from+b.to+1)/2/days*W-w/2).toFixed(1)+'" width="'+w.toFixed(1)+'" rx="'+Math.min(3,w/3).toFixed(1)+'" y="'+(140-h).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+color+'"/>';
-    });
-    if(max>=1) marks.forEach(v=>{ body+='<text x="'+W+'" y="'+(y(v)-4).toFixed(1)+'" text-anchor="end">'+fmtInt(v)+'</text>'; });
-    axisTicks(data,hv.period).forEach(([i,t])=>{ const w=t.length*3.5; body+='<text x="'+Math.min(W-w,Math.max(w,(i+.5)/days*W)).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle">'+t+'</text>'; });
-    let info='<span>'+(m.unit?m.unit+' ':'')+(m.sum?'pro '+per:unit==='day'?'pro Tag':'im Schnitt je '+per)+'</span>';
-    if(sel){
-      const d=data.dates[sel.from], label=unit==='day'?parseDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}):'Woche ab '+shortLabel(d);
-      info='<span style="color:var(--ink)"><b style="font-weight:600">'+label+'</b> '+(sel.value===null?'kein Wert':m.fmt(sel.value)+(m.unit?' '+m.unit:''))+'</span>';
+    const keys=Object.keys(SOURCES);
+    if(!keys.some(isConnected)){ box.innerHTML=sourceRows(keys,'Woher kommen die Daten?'); return; }
+    if(!hv.view) hv.view=isConnected('garmin')?'sport':'body';
+    const key=hv.view==='sport'?'garmin':'apple', focused=document.activeElement&&box.contains(document.activeElement)?{...document.activeElement.dataset}:null;
+    const top=keys.filter(sourceProblem).map(k=>'<button type="button" class="healthnote" data-source="'+k+'">'+escapeHtml(sourceProblem(k))+' <b>Ansehen</b></button>').join('');
+    if(detail) box.innerHTML=top+bodyDetail(detail);
+    else {
+      const has=key==='garmin'?health.activities.length:Object.keys(health.days).length;
+      box.innerHTML='<div class="segmented wide" role="group" aria-label="Ansicht">'+[['sport','Aktivität'],['body','Gesundheit']].map(([k,t])=>'<button type="button" data-view="'+k+'" aria-pressed="'+(k===hv.view)+'">'+t+'</button>').join('')+'</div>'+top+
+        (has?(key==='garmin'?sportView():bodyView()):isConnected(key)&&!health.busy[key]?'<p class="emptytext">Es sind noch keine Daten angekommen.</p>':'')+sourceRows([key],'Quelle');
     }
-    box.innerHTML=title+'<div class="rbkey" aria-live="polite">'+info+'</div><svg role="img" aria-label="'+m.name+' pro '+per+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" data-days="'+days+'" data-last="'+(data.dates.length-1)+'">'+body+'</svg>';
+    if(focused){ const el=[...box.querySelectorAll('button')].find(b=>Object.keys(focused).length&&Object.entries(focused).every(([k,v])=>b.dataset[k]===v)); if(el) el.focus({preventScroll:true}); }
   }
 
-  function healthList(range){
-    const list=health.activities.filter(a=>a.day>=range[0]&&a.day<=range[1]);
-    if(!list.length) return '';
-    const rows=(hv.all?list:list.slice(0,5)).map(a=>{
-      const speed=a.meters&&a.seconds?(a.sport==='run'?(()=>{ const s=Math.round(a.seconds/(a.meters/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' /km'; })():a.sport==='ride'?fmtPlain(a.meters/a.seconds*3.6)+' km/h':''):'';
-      const name=a.sport==='run'?'Joggen':a.sport==='ride'?'Radfahren':a.name||'Aktivität';
-      const line=[parseDate(a.day).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}), a.seconds?fmtMinutes(Math.round(a.seconds/60)):'', speed, a.heartRate?'Puls '+Math.round(a.heartRate):''].filter(Boolean).join(', ');
-      return '<div class="row"><i class="ph '+(a.sport==='run'?'ph-person-simple-run':a.sport==='ride'?'ph-person-simple-bike':'ph-barbell')+'"></i><span class="grow">'+escapeHtml(name)+'<small>'+line+'</small></span>'+(a.meters?'<span class="value">'+fmtKm(a.meters)+' km</span>':'')+'</div>';
+  function sourceRows(keys, title){
+    return '<section class="panel healthlist"><div class="panelhead"><h2>'+title+'</h2></div>'+keys.map(k=>'<button type="button" class="row" data-source="'+k+'"><i class="ph '+SOURCES[k].icon+'"></i><span class="grow">'+SOURCES[k].name+(isConnected(k)?'':' verbinden')+'<small>'+(isConnected(k)?(health.sources[k].key_error?'Zugang abgelaufen':syncedText(k)):SOURCES[k].what)+'</small></span><i class="ph ph-caret-right end"></i></button>').join('')+'</section>';
+  }
+
+  /* ---- Bausteine für Diagramme ---- */
+  const chartWidth=()=>Math.max(200,document.getElementById('screen-gesundheit').clientWidth-32);
+  const legend=items=>items.map(([color,text,dot])=>'<span><i'+(dot===undefined?'':' class="'+dot+'"')+' style="background:'+color+'"></i>'+text+'</span>').join('');
+  const lineOf=(points,color)=>'<path d="M'+points.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  const dotOf=(p,color,r=4.5)=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r+'" fill="'+color+'" stroke="var(--panel)" stroke-width="2"/>';
+  function barOf(x, w, y, bottom, color){
+    const h=Math.max(1.5,bottom-y), r=Math.min(4,w/2,h);
+    return '<path d="M'+x.toFixed(1)+' '+bottom+'v'+(r-h).toFixed(1)+'q0 '+-r+' '+r+' '+-r+'h'+(w-2*r).toFixed(1)+'q'+r+' 0 '+r+' '+r+'v'+(h-r).toFixed(1)+'z" fill="'+color+'"/>';
+  }
+
+  /* Diagramm mit Achse. slots: Spalten, marks: Hilfslinien, ticks: [Spalte, Text], draw liefert den Inhalt.
+     tip(i) beschreibt eine Spalte. Ein Tipp auf das Diagramm zeigt sie an Stelle der Legende. */
+  function plot(id, o){
+    const W=chartWidth(), H=o.height||110, right=o.right||26, w=W-right, sx=w/o.slots, x=i=>i*sx, y=v=>8+(o.hi-v)/(o.hi-o.lo)*H;
+    const sel=hv.selected&&hv.selected.id===id&&hv.selected.i<o.slots?hv.selected.i:null, span=sel===null?null:o.span?o.span(sel):[sel,sel];
+    let body='';
+    if(o.weekends) weekendSpans(o.weekends,o.slots).forEach(([i,n])=>{ body+='<rect class="weekend" x="'+x(i).toFixed(1)+'" width="'+(n*sx).toFixed(1)+'" y="0" height="'+(H+12)+'" rx="4"/>'; });
+    if(o.band) body+='<rect x="0" width="'+w+'" y="'+Math.max(4,y(o.band[1])).toFixed(1)+'" height="'+(Math.min(H+8,y(o.band[0]))-Math.max(4,y(o.band[1]))).toFixed(1)+'" rx="4" fill="var(--score-0)" fill-opacity=".7"/>';
+    if(span) body+='<rect x="'+x(span[0]).toFixed(1)+'" width="'+((span[1]-span[0]+1)*sx).toFixed(1)+'" y="0" height="'+(H+12)+'" rx="3" fill="var(--select)" fill-opacity=".8"/>';
+    o.marks.forEach(m=>{ body+='<line x1="0" x2="'+w+'" y1="'+y(m).toFixed(1)+'" y2="'+y(m).toFixed(1)+'" stroke="var(--panel-2)"/><text x="'+W+'" y="'+(y(m)+4).toFixed(1)+'" text-anchor="end">'+(o.mark||fmtInt)(m)+'</text>'; });
+    body+=o.draw({x,y,sx,w,bottom:H+8});
+    (o.ticks||[]).forEach(([i,t])=>{ const half=t.length*3.5; body+='<text x="'+Math.min(W-half,Math.max(half,x(i+.5))).toFixed(1)+'" y="'+(H+26)+'" text-anchor="middle">'+t+'</text>'; });
+    const key=span?'<span style="color:var(--ink)">'+o.tip(sel)+'</span>':o.legend||'<span>'+(o.unit||'')+'</span>';
+    return '<div class="rbkey" aria-live="polite">'+key+'</div><svg role="img" aria-label="'+escapeHtml(o.aria)+'" height="'+(H+30)+'" viewBox="0 0 '+W+' '+(H+30)+'" data-chart="'+id+'" data-slots="'+o.slots+'" data-last="'+(o.last===undefined?o.slots-1:o.last)+'" data-share="'+(w/W)+'">'+body+'</svg>';
+  }
+  const chartPanel=(title, content, text)=>'<section class="panel rbchart"><h3>'+title+'</h3>'+(text?'<p class="say">'+text+'</p>':'')+content+'</section>';
+  const leadPanel=(title, value, unit, text)=>'<section class="panel healthlead"><h2>'+title+'</h2>'+(value===null?'':'<b>'+value+(unit?'<span>'+unit+'</span>':'')+'</b>')+'<p>'+text+'</p></section>';
+  /* Abkürzungen wie „Min.“ bringen am Satzende ihren Punkt schon mit. */
+  const sentence=t=>t.endsWith('.')?t:t+'.';
+  const healthStatRow=items=>'<div class="healthstats">'+items.map(([n,v,s])=>'<div><small>'+n+'</small><b>'+v+'</b><small>'+s+'</small></div>').join('')+'</div>';
+  const listPanel=(title, rows, more)=>'<section class="panel healthlist"><div class="panelhead"><h2>'+title+'</h2></div>'+rows.map(([icon,name,sub,value])=>'<div class="row"><i class="ph '+icon+'"></i><span class="grow">'+name+'<small>'+sub+'</small></span>'+(value?'<span class="value">'+value+'</span>':'')+'</div>').join('')+(more||'')+'</section>';
+  function marksFor(max, n=4){ const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,2500,5000,10000,20000,50000].find(s=>max/s<=n)||Math.ceil(max/n); return Array.from({length:Math.floor(max/step)},(_,i)=>(i+1)*step); }
+  /* Runde Grenzen um eine Wertespanne, für Linien, die nicht bei null beginnen. */
+  function rangeFor(values){
+    const lo=Math.min(...values), hi=Math.max(...values), step=[1,2,5,10,20,25,50].find(s=>(hi-lo)/s<=3)||100, from=Math.floor(lo/step)*step, to=Math.max(from+step,Math.ceil(hi/step)*step);
+    return { lo:from, hi:to, marks:Array.from({length:Math.round((to-from)/step)+1},(_,i)=>from+i*step) };
+  }
+
+  /* ---- Aktivität ---- */
+  /* Die letzten 12 Wochen (Montag bis Sonntag) oder 12 Monate, zuletzt der laufende Zeitraum. */
+  function sportSpans(unit){
+    const now=new Date(), monday=addDays(now,-((now.getDay()+6)%7));
+    return Array.from({length:12},(_,i)=>{
+      const a=unit==='week'?addDays(monday,(i-11)*7):new Date(now.getFullYear(),now.getMonth()+i-11,1);
+      const b=unit==='week'?addDays(a,6):new Date(a.getFullYear(),a.getMonth()+1,0);
+      return { from:fmtDate(a), to:fmtDate(b), short:unit==='week'?a.getDate()+'.'+(a.getMonth()+1)+'.':a.toLocaleDateString('de-DE',{month:'short'}).replace('.',''), name:unit==='week'?'Woche ab '+shortLabel(fmtDate(a)):a.toLocaleDateString('de-DE',{month:'long',year:'numeric'}) };
+    });
+  }
+  const inSpan=(list,s)=>list.filter(a=>a.day>=s.from&&a.day<=s.to);
+  const spanTicks=spans=>spans.map((s,i)=>[i,s.short]).filter(([i])=>spans[0].name.startsWith('Woche')?i%3===0:i%2===0);
+
+  function sportView(){
+    const sports=Object.keys(SPORTS).filter(s=>health.activities.some(a=>a.sport===s));
+    if(hv.sport!=='all'&&!sports.includes(hv.sport)) hv.sport='all';
+    const chips=sports.length<2?'':'<div class="healthchips" role="group" aria-label="Sportart">'+['all',...sports].map(s=>'<button type="button" data-sport="'+s+'" aria-pressed="'+(s===hv.sport)+'">'+(s==='all'?'Alle':SPORTS[s])+'</button>').join('')+'</div>';
+    const sport=sports.length<2?sports[0]:hv.sport, list=health.activities.filter(a=>sport==='all'||a.sport===sport);
+    const weeks=sportSpans('week'), often=weeks.filter(s=>inSpan(list,s).length).length>=6, spans=often?weeks:sportSpans('month');
+    const lead=sportLead(sport,list,often,weeks);
+    const parts=sport==='all'?[hoursPerMonth(sports),daysPerWeek(list,weeks),happinessAfterTraining()]:
+      sport==='other'?[amountChart(sport,list,spans,often),otherTypes(list)]:
+      [amountChart(sport,list,spans,often),sportTrend(sport,list),zoneChart(list,spans,often),sportRecords(sport,list)];
+    return chips+lead+parts.join('')+activityList(list);
+  }
+
+  function sportLead(sport, list, often, weeks){
+    const byKm=sport==='run'||sport==='ride', unit=byKm?'km':'Min.', of=l=>byKm?sumOf(l,'meters'):sumOf(l,'seconds')/60, fmt=v=>byKm?fmtKm(v):fmtInt(v);
+    const last=list[0], since='Zuletzt am '+longDay(last.day)+'.';
+    if(often){
+      const now=inSpan(list,weeks[11]), before=weeks.slice(7,11).reduce((s,w)=>s+of(inSpan(list,w)),0)/4;
+      const what=byKm?SPORTS[sport]:'Sport';
+      return leadPanel('Diese Woche',fmt(of(now)),unit+' '+what,(now.length?times(now.length,'Einheit','Einheiten')+' bis '+new Date().toLocaleDateString('de-DE',{weekday:'long'}):'Noch keine Einheit')+'. In den 4 Wochen davor waren es im Schnitt '+fmt(before)+' '+unit+' pro Woche.');
+    }
+    const year=list.filter(a=>a.day>=sportSpans('month')[0].from), climb=sumOf(year,'climb');
+    if(!year.length) return leadPanel('Letzte 12 Monate',null,'','Keine Einheiten. '+since);
+    if(byKm) return leadPanel('Letzte 12 Monate',fmt(of(year)),unit+' '+SPORTS[sport],(times(year.length,'Einheit','Einheiten')+', '+fmtHours(sumOf(year,'seconds'))+(climb?', '+fmtInt(climb)+' Höhenmeter':'')).replace(/\.?$/,'. ')+since);
+    return leadPanel('Letzte 12 Monate',String(year.length),year.length===1?'Einheit':'Einheiten',sentence('Zusammen '+fmtHours(sumOf(year,'seconds')))+' '+since);
+  }
+
+  function amountChart(sport, list, spans, often){
+    const byKm=sport!=='other', values=spans.map(s=>{ const l=inSpan(list,s); return byKm?sumOf(l,'meters')/1000:sumOf(l,'seconds')/60; }), max=Math.max(...values);
+    if(!max) return '';
+    const unit=byKm?'km':'Min.', fmt=v=>byKm?fmtPlain(v):fmtInt(v), avg=values.map((_,i)=>i<3||i===11?null:meanOf(values.slice(i-3,i+1)));
+    return chartPanel((byKm?'Kilometer':'Minuten')+(often?' pro Woche':' pro Monat'),plot('amount',{
+      slots:12, lo:0, hi:max*1.05, marks:marksFor(max), ticks:spanTicks(spans), right:32, aria:SPORTS[sport]+': '+spans.map((s,i)=>s.name+' '+fmt(values[i])+' '+unit).join(', '),
+      legend:legend([...(often&&byKm?[['var(--ink)','Schnitt aus 4 Wochen']]:[]),['var(--score-1)',often?'diese Woche':'dieser Monat','box']]),
+      tip:i=>'<b>'+spans[i].name+'</b> '+fmt(values[i])+' '+unit+', '+inSpan(list,spans[i]).length+' Mal',
+      draw:({x,y,sx,bottom})=>values.map((v,i)=>v?barOf(x(i)+sx*.17,sx*.66,y(v),bottom,i===11?'var(--score-1)':'var(--score-2)'):'').join('')+(often&&byKm?lineOf(avg.map((v,i)=>v===null?null:[x(i+.5),y(v)]).filter(Boolean),'var(--ink)'):'')
+    }));
+  }
+
+  /* Je Sportart ein kleines Diagramm mit derselben Skala. */
+  function hoursPerMonth(sports){
+    const spans=sportSpans('month'), W=chartWidth(), w=W-40, sx=w/12;
+    const rows=sports.map(s=>{ const l=health.activities.filter(a=>a.sport===s&&a.day>=spans[0].from); return { name:SPORTS[s], count:l.length, total:sumOf(l,'seconds'), values:spans.map(p=>sumOf(inSpan(l,p),'seconds')/3600) }; }).filter(r=>r.count);
+    if(!rows.length) return '';
+    const max=Math.max(...rows.flatMap(r=>r.values)), mark=max>=1?niceTick(max):null, sel=hv.selected&&hv.selected.id==='hours'?hv.selected.i:null;
+    let body=sel===null?'':'<rect x="'+(sel*sx).toFixed(1)+'" width="'+sx.toFixed(1)+'" y="0" height="'+(rows.length*82)+'" rx="3" fill="var(--select)" fill-opacity=".8"/>';
+    rows.forEach((r,j)=>{
+      const top=j*82+22, bottom=top+54, y=v=>bottom-v/max*46;
+      body+='<text class="strong" x="0" y="'+(top-7)+'">'+r.name+'<tspan>, '+fmtHours(r.total)+', '+r.count+' Mal</tspan></text><line x1="0" x2="'+w+'" y1="'+bottom+'" y2="'+bottom+'" stroke="var(--panel-2)"/>';
+      if(mark) body+='<line x1="0" x2="'+w+'" y1="'+y(mark).toFixed(1)+'" y2="'+y(mark).toFixed(1)+'" stroke="var(--panel-2)"/><text x="'+W+'" y="'+(y(mark)+4).toFixed(1)+'" text-anchor="end">'+mark+' Std.</text>';
+      r.values.forEach((v,i)=>{ if(v) body+=barOf(i*sx+sx*.17,sx*.66,y(v),bottom,'var(--score-2)'); });
+    });
+    const H=rows.length*82+16;
+    spanTicks(spans).forEach(([i,t])=>{ body+='<text x="'+((i+.5)*sx).toFixed(1)+'" y="'+(H-2)+'" text-anchor="middle">'+t+'</text>'; });
+    const info=sel===null?'<span>letzte 12 Monate</span>':'<span style="color:var(--ink)"><b>'+spans[sel].name+'</b> '+(rows.filter(r=>r.values[sel]).map(r=>r.name+' '+fmtHours(r.values[sel]*3600)).join(', ')||'kein Sport')+'</span>';
+    return chartPanel('Stunden pro Monat','<div class="rbkey" aria-live="polite">'+info+'</div><svg role="img" aria-label="Stunden pro Monat je Sportart" height="'+H+'" viewBox="0 0 '+W+' '+H+'" data-chart="hours" data-slots="12" data-last="11" data-share="'+(w/W)+'">'+body+'</svg>');
+  }
+
+  function daysPerWeek(list, weeks){
+    const values=weeks.map(s=>new Set(inSpan(list,s).map(a=>a.day)).size), max=Math.max(...values);
+    if(!max) return '';
+    return chartPanel('Sporttage pro Woche',plot('days',{ slots:12, lo:0, hi:Math.max(3,max), height:80, marks:marksFor(Math.max(3,max),3), ticks:spanTicks(weeks), unit:'letzte 12 Wochen', aria:'Sporttage pro Woche: '+values.join(', '),
+      tip:i=>'<b>'+weeks[i].name+'</b> '+times(values[i],'Tag','Tage'),
+      draw:({x,y,sx,bottom})=>values.map((v,i)=>v?barOf(x(i)+sx*.17,sx*.66,y(v),bottom,i===11?'var(--score-1)':'var(--score-2)'):'').join('') }));
+  }
+
+  const paceOf=a=>a.meters>0&&a.seconds?a.seconds/(a.meters/1000):null, speedOf=a=>a.meters>0&&a.seconds?a.meters/a.seconds*3.6:null;
+  const fmtPace=s=>fmtTime(s);
+  /* Kleine Diagramme untereinander: viele Einheiten als Punkte mit Mittel je Monat, wenige als verbundene Punkte. */
+  function sportTrend(sport, list){
+    const months=sportSpans('month'), items=list.filter(a=>a.day>=months[0].from&&paceOf(a)).reverse();
+    if(items.length<3) return '';
+    const many=items.length>=20, run=sport==='run';
+    const start=parseDate(months.find(m=>items[0].day<=m.to).from), end=addDays(new Date(),1), at=d=>(parseDate(d)-start+DAY_MS/2)/(end-start);
+    const rows=[
+      run?['Tempo',', oben ist schneller',paceOf,fmtPace,'/km',true]:['Tempo','',speedOf,fmtPlain,'km/h'],
+      ...(run?[]:[['Höhenmeter','',a=>a.climb,fmtInt,'m']]),
+      ['Puls','',a=>a.heartRate,fmtInt,'bpm'],
+      ...(run?[['VO2max','',a=>a.vo2,fmtInt,'']]:[])
+    ].filter(r=>items.filter(a=>r[2](a)).length>=3);
+    const W=chartWidth(), w=W-58, H=rows.length*82+16;
+    const used=months.filter(m=>m.to>=items[0].day);
+    let body='';
+    const compare=[];
+    rows.forEach(([name,hint,of,fmt,unit,flip],j)=>{
+      const top=j*82+20, pts=items.filter(a=>of(a)).map(a=>[at(a.day)*w,of(a),a]), sorted=pts.map(p=>p[1]).sort((a,b)=>a-b);
+      // Einzelne Ausreißer, etwa ein Lauf mit langer Pause, sollen die Skala nicht zusammendrücken.
+      const cut=many?Math.floor(sorted.length*.04):0, lo=sorted[cut], hi=sorted[sorted.length-1-cut], pad=(hi-lo)*.1||1;
+      const y=v=>{ const q=Math.min(1,Math.max(0,(v-lo+pad)/(hi-lo+2*pad))); return top+5+(flip?q:1-q)*46; };
+      body+='<text class="strong" x="0" y="'+(top-5)+'">'+name+'<tspan>'+hint+'</tspan></text><line x1="0" x2="'+w+'" y1="'+(top+58)+'" y2="'+(top+58)+'" stroke="var(--panel-2)"/>';
+      let value;
+      if(many){
+        const mid=used.map(m=>{ const v=pts.filter(p=>p[2].day>=m.from&&p[2].day<=m.to); return v.length?{ x:meanOf(v.map(p=>p[0])), v:medianOf(v.map(p=>p[1])), n:v.length, from:m.from }:null; }).filter(Boolean);
+        body+=pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="2.5" fill="var(--score-1)"/>').join('')+lineOf(mid.map(m=>[m.x,y(m.v)]),'var(--score-3)');
+        const last=mid[mid.length-1], solid=mid.filter(m=>m.n>=3), a=solid[0], b=solid[solid.length-1];
+        body+=dotOf([last.x,y(last.v)],'var(--score-3)');
+        value=last.v;
+        if(a&&b&&a!==b) compare.push({ name, diff:b.v-a.v, from:a.from, to:b.from });
+      }else{
+        const p=pts.map(q=>[q[0],y(q[1])]);
+        body+=lineOf(p,'var(--score-1)')+p.map((q,i)=>dotOf(q,i===p.length-1?'var(--score-3)':'var(--score-2)')).join('');
+        value=pts[pts.length-1][1];
+      }
+      body+='<text class="strong" x="'+W+'" y="'+(top+32)+'" text-anchor="end" style="font-size:15px">'+fmt(value)+'</text>'+(unit?'<text x="'+W+'" y="'+(top+47)+'" text-anchor="end">'+unit+'</text>':'');
+    });
+    const step=Math.ceil(used.length/5);
+    used.forEach((m,i)=>{ const x=at(m.from.slice(0,8)+'15')*w; if(i%step===0&&x<w) body+='<text x="'+Math.max(10,x).toFixed(1)+'" y="'+(H-2)+'" text-anchor="middle">'+m.short+'</text>'; });
+    let text=many?'':'Das Tempo hängt stark von den Höhenmetern ab, deshalb stehen beide zusammen.';
+    const pace=compare.find(c=>c.name==='Tempo'), pulse=compare.find(c=>c.name==='Puls');
+    if(run&&pace&&pulse){
+      const s=Math.round(pace.diff), p=Math.round(pulse.diff);
+      text='Im '+monthText(pace.to)+' warst du im Vergleich zum '+monthText(pace.from)+' '+(Math.abs(s)<5?'etwa gleich schnell':Math.abs(s)+' Sek. pro km '+(s<0?'schneller':'langsamer'))+', dein Puls war '+(Math.abs(p)<2?'etwa gleich':Math.abs(p)+' Schläge '+(p<0?'niedriger':'höher'))+'.';
+    }
+    return chartPanel(many?'Werde ich fitter?':'Einheit für Einheit','<svg role="img" aria-label="Verlauf von '+rows.map(r=>r[0]).join(', ')+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="cursor:default">'+body+'</svg>'+(many?'<div class="rbkey">'+legend([['var(--score-1)','eine Einheit','dot'],['var(--score-3)','Mittel im Monat']])+'</div>':''),text);
+  }
+
+  function zoneChart(list, spans, often){
+    // Garmins fünf Pulszonen, zusammengefasst zu locker (1 und 2), mittel (3) und hart (4 und 5).
+    const values=spans.map(s=>inSpan(list,s).reduce((t,a)=>{ const z=a.zones; return [t[0]+z[0]+z[1],t[1]+z[2],t[2]+z[3]+z[4]]; },[0,0,0]));
+    const max=Math.max(...values.map(v=>v[0]+v[1]+v[2])), names=['locker','mittel','hart'], hours=max>=3*3600, unit=hours?3600:60;
+    if(!max) return '';
+    return chartPanel('Locker oder hart?',plot('zones',{ slots:12, lo:0, hi:max/unit*1.05, height:96, marks:marksFor(max/unit,2), ticks:spanTicks(spans), right:32, legend:legend(names.map((n,i)=>['var(--score-'+(i+1)+')',n,'box'])),
+      aria:'Zeit nach Pulsbereich', tip:i=>'<b>'+spans[i].name+'</b> '+names.map((n,j)=>n+' '+fmtMinutes(Math.round(values[i][j]/60))).join(', '),
+      draw:({x,y,sx,bottom})=>values.map((v,i)=>{ let base=bottom; return v.map((s,j)=>{ const h=bottom-y(s/unit); if(h<.5) return ''; base-=h; return '<rect x="'+(x(i)+sx*.17).toFixed(1)+'" width="'+(sx*.66).toFixed(1)+'" y="'+base.toFixed(1)+'" height="'+Math.max(1,h-(j<2?2:0)).toFixed(1)+'" rx="2" fill="var(--score-'+(j+1)+')"/>'; }).join(''); }).join('') }),
+      (hours?'Stunden':'Minuten')+(often?' pro Woche':' pro Monat')+' nach Pulszonen von Garmin');
+  }
+
+  function sportRecords(sport, list){
+    const best=(of,low)=>list.filter(of).sort((a,b)=>low?of(a)-of(b):of(b)-of(a))[0];
+    const defs=sport==='run'?[['ph-timer','Schnellster Kilometer',a=>a.best1,fmtTime,1],['ph-timer','Schnellste 5 km',a=>a.best5,fmtTime,1],['ph-timer','Schnellste 10 km',a=>a.best10,fmtTime,1],['ph-path','Längster Lauf',a=>a.meters,v=>fmtKm(v)+' km']]:
+      [['ph-path','Längste Fahrt',a=>a.meters,v=>fmtKm(v)+' km'],['ph-mountains','Meiste Höhenmeter',a=>a.climb,v=>fmtInt(v)+' m'],['ph-timer','Schnellste 40 km',a=>a.best40,fmtTime,1]];
+    const rows=defs.map(([icon,name,of,fmt,low])=>{ const a=best(of,low); return a&&[icon,name,longDay(a.day),fmt(of(a))]; }).filter(Boolean);
+    return rows.length?listPanel('Bestwerte seit '+parseDate(list[list.length-1].day).toLocaleDateString('de-DE',{month:'long',year:'numeric'}),rows):'';
+  }
+
+  function otherTypes(list){
+    const groups=new Map();
+    list.forEach(a=>{ const n=sportName(a); groups.set(n,[...(groups.get(n)||[]),a]); });
+    return [...groups].sort((a,b)=>b[1].length-a[1].length).slice(0,4).map(([name,l])=>{
+      const avg=key=>meanOf(l.map(a=>a[key]||null)), km=avg('meters'), sets=avg('sets'), pulse=avg('heartRate');
+      return '<section class="panel rbchart"><h3>'+escapeHtml(name)+'</h3><p class="say">'+times(l.length,'Einheit','Einheiten')+', zuletzt am '+longDay(l[0].day)+'</p>'+
+        healthStatRow([['Dauer',fmtMinutes(Math.round((avg('seconds')||0)/60)),'im Schnitt'],...(km?[['Strecke',fmtKm(km)+' km','im Schnitt']]:sets?[['Sätze',fmtInt(sets),'im Schnitt']]:[]),...(pulse?[['Puls',fmtInt(pulse),'im Schnitt']]:[])])+'</section>';
     }).join('');
-    return '<section class="panel healthlist"><div class="panelhead"><h2>Aktivitäten</h2></div>'+rows+(list.length>5&&!hv.all?'<button type="button" class="textbtn" data-all="1" style="padding:0">Alle '+list.length+' anzeigen</button>':'')+'</section>';
   }
 
-  /* Happiness nach Schlafdauer und an Tagen mit und ohne Training, über alle Tage mit Happiness. */
-  function renderHealthHappiness(){
-    const box=document.getElementById('healthHappy'), W=Math.max(200,box.clientWidth-32);
-    const color=()=>'var(--happy-2)', group=(label,v)=>({label, sub:v.length+' T.', value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null});
-    const chart=(title,groups)=>'<h3>'+title+'</h3>'+valueBars(W,groups,76,8,fmtPlain,color,'Happiness, '+title+': '+groups.map(g=>g.label+' '+(g.value===null?'zu wenig Daten':fmtPlain(g.value))).join(', '));
-    const happy=Object.entries(state.happiness||{}).filter(([,v])=>v!=null);
-    const nights=happy.map(([d,v])=>[dayValue('sleep','seconds')(d),v]).filter(x=>x[0]).map(([s,v])=>[s/3600,v]);
-    const first=health.activities.length?health.activities[health.activities.length-1].day:null;
-    const trained=new Set(health.activities.filter(a=>a.sport!=='other').map(a=>a.day)), since=happy.filter(([d])=>first&&d>=first);
-    const parts=[];
-    if(nights.length>=MIN_DAYS_PER_BAR) parts.push(chart('Nach Schlaf in Stunden',[['unter 6',0,6],['6 bis 7',6,7],['7 bis 8',7,8],['ab 8',8,99]].map(([l,a,b])=>group(l,nights.filter(x=>x[0]>=a&&x[0]<b).map(x=>x[1])))));
-    if(since.length>=MIN_DAYS_PER_BAR && trained.size) parts.push(chart('Nach Training',[group('Joggen oder Rad',since.filter(([d])=>trained.has(d)).map(x=>x[1])),group('ohne',since.filter(([d])=>!trained.has(d)).map(x=>x[1]))]));
-    box.innerHTML='<h2>Zusammenhang mit Happiness</h2>'+(parts.length?'<p>Schnitt über alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen</p>'+parts.join(''):'<p>Hier erscheint etwas, sobald es '+MIN_DAYS_PER_BAR+' Tage mit Happiness und Messwerten gibt.</p>');
+  function activityList(list){
+    const rows=(hv.all?list:list.slice(0,5)).map(a=>{
+      const speed=a.sport==='run'&&paceOf(a)?fmtPace(paceOf(a))+'\u00a0/km':a.sport==='ride'&&speedOf(a)?fmtPlain(speedOf(a))+'\u00a0km/h':'';
+      return [sportIcon(a), escapeHtml(sportName(a)), [healthDay(a.day), a.seconds?fmtMinutes(Math.round(a.seconds/60)):'', speed, a.heartRate?'Puls\u00a0'+Math.round(a.heartRate):''].filter(Boolean).join(', '), a.meters?fmtKm(a.meters)+' km':a.sets?times(a.sets,'Satz','Sätze'):''];
+    });
+    return listPanel('Einheiten',rows,list.length>5&&!hv.all?'<button type="button" class="textbtn" data-all="1" style="padding:0">Alle '+list.length+' anzeigen</button>':'');
+  }
+
+  const happyDays=()=>Object.keys(state.happiness||{}).map(d=>[d,happinessScore(d)]).filter(x=>x[1]!==null&&x[1]!==undefined);
+  function happinessPanel(title, text, groups){
+    const g=groups.map(([label,v])=>({label, sub:v.length+' T.', value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null}));
+    if(g.filter(x=>x.value!==null).length<2) return '';
+    return '<section class="panel mspanel"><h2>'+title+'</h2><p>'+text+'</p>'+valueBars(chartWidth(),g,76,8,fmtPlain,()=>'var(--happy-2)',title+': '+g.map(x=>x.label+' '+(x.value===null?'zu wenig Daten':fmtPlain(x.value))).join(', '))+'</section>';
+  }
+  function happinessAfterTraining(){
+    const first=health.activities[health.activities.length-1].day, trained=new Set(health.activities.filter(isTraining).map(a=>a.day)), days=happyDays().filter(([d])=>d>=first);
+    return happinessPanel('Happiness und Training','Schnitt über alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen',[['mit Training',days.filter(([d])=>trained.has(d)).map(x=>x[1])],['ohne',days.filter(([d])=>!trained.has(d)).map(x=>x[1])]]);
+  }
+
+  /* ---- Gesundheit ---- */
+  /* Tage mit Wert. Der laufende Tag zählt bei Schritten und Tagespuls noch nicht, weil er unvollständig ist. */
+  function bodyDays(k){ const today=fmtDate(new Date()); return Object.keys(health.days).filter(d=>BODY[k].of(d)!=null&&(BODY[k].night?d<=today:d<today)).sort(); }
+  /* Üblicher Bereich: Schnitt der 60 Tage vor einem Tag, plus und minus anderthalb Standardabweichungen. */
+  function usualRange(k, before){
+    const from=fmtDate(addDays(parseDate(before),-60)), v=bodyDays(k).filter(d=>d<before&&d>=from).map(BODY[k].of);
+    if(v.length<MIN_DAYS_FOR_USUAL) return null;
+    const m=meanOf(v), s=deviation(v)*1.5;
+    return [Math.max(0,m-s),m+s];
+  }
+  function bodyLatest(k){
+    const days=bodyDays(k), day=days[days.length-1];
+    if(!day) return null;
+    const value=BODY[k].of(day), usual=usualRange(k,day), today=fmtDate(new Date()), yesterday=fmtDate(addDays(new Date(),-1));
+    return { day, days, value, usual, side:!usual?0:value>usual[1]?1:value<usual[0]?-1:0, fresh:day>=(BODY[k].night?today:yesterday), when:BODY[k].night?(day===today?'letzte Nacht':'Nacht auf '+shortLabel(day)):day===yesterday?'gestern':'am '+shortLabel(day) };
+  }
+  const usualText=(k,u)=>BODY[k].fmt(u[0])+' bis '+BODY[k].fmt(u[1]);
+
+  function bodyView(){
+    const all=Object.keys(BODY).map(k=>[k,bodyLatest(k)]).filter(x=>x[1]), judged=all.filter(([,l])=>l.usual&&l.fresh), odd=judged.filter(([,l])=>l.side);
+    if(!all.length) return '<p class="emptytext">Es sind noch keine Daten angekommen.</p>';
+    const names={sleep:'Schlaf',night:'Nachtpuls',pulse:'Tagespuls',steps:'Schritte'}, join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' und '+l[l.length-1];
+    const missing=Math.max(1,MIN_DAYS_FOR_USUAL+1-Math.max(...all.map(([,l])=>l.days.length)));
+    const oddText={sleep:s=>'Du hast '+(s>0?'länger':'kürzer')+' geschlafen als üblich.',night:s=>'Dein Nachtpuls ist '+(s>0?'höher':'niedriger')+' als üblich.',pulse:s=>'Dein Tagespuls war gestern '+(s>0?'höher':'niedriger')+' als üblich.',steps:s=>'Du bist gestern '+(s>0?'mehr':'weniger')+' gegangen als üblich.'};
+    const normal=judged.filter(([,l])=>!l.side).map(([k])=>names[k]);
+    const text=judged.length?(odd.length?'<strong>'+odd.map(([k,l])=>oddText[k](l.side)).join(' ')+'</strong> ':'')+(normal.length?join(normal)+(normal.length>1||normal[0]==='Schritte'?' liegen':' liegt')+' im üblichen Bereich.':''):
+      all.some(([,l])=>l.usual)?'Für heute sind noch keine neuen Werte angekommen.':'Noch etwa '+times(missing,'Tag','Tage')+' mit Werten, dann siehst du hier, ob etwas vom Üblichen abweicht.';
+    const cards=all.map(([k,l])=>{
+      const b=BODY[k], w=132, h=60, from=addDays(parseDate(l.day),-29), pts=l.days.filter(d=>d>=fmtDate(from)), vals=pts.map(b.of), lo=Math.min(...vals,...(l.usual||[])), hi=Math.max(...vals,...(l.usual||[])), span=hi-lo||1;
+      const x=d=>6+Math.round((parseDate(d)-from)/DAY_MS)/29*(w-12), y=v=>6+(hi-v)/span*(h-12), last=[x(l.day),y(l.value)];
+      return '<button type="button" class="panel healthcard" data-detail="'+k+'"><span class="grow"><span class="name">'+b.name+' <i class="ph ph-caret-right"></i></span><b>'+b.fmt(l.value)+(b.unit?'<span>'+b.unit+'</span>':'')+'</b><small>'+l.when+'</small>'+
+        (l.side?'<small class="odd'+(l.side*b.more<0?' bad':'')+'"><i class="ph ph-arrow-'+(l.side>0?'up':'down')+'"></i> '+b.words[l.side>0?0:1]+' als üblich</small>':'')+(l.usual?'<small>üblich '+usualText(k,l.usual)+'</small>':'')+'</span>'+
+        '<svg aria-hidden="true" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+(l.usual?'<rect x="0" width="'+w+'" y="'+y(l.usual[1]).toFixed(1)+'" height="'+(y(l.usual[0])-y(l.usual[1])).toFixed(1)+'" rx="4" fill="var(--panel-2)"/>':'')+(pts.length>1?lineOf(pts.map(d=>[x(d),y(b.of(d))]),'var(--score-2)'):'')+dotOf(last,l.side*b.more<0?'var(--score-neg-2)':'var(--score-3)')+'</svg></button>';
+    }).join('');
+    return '<section class="panel healthlead"><h2>Heute</h2><p>'+text+'</p></section><p class="healthkey rbkey">'+legend([...(all.some(([,l])=>l.usual)?[['var(--panel-2)','üblicher Bereich','box']]:[]),['var(--score-2)','letzte 30 Tage']])+'</p>'+cards;
+  }
+
+  function bodyDetail(k){
+    const b=BODY[k], period=hv.period, range=periodRange(period,hv.anchor), today=fmtDate(new Date()), all=getRangeDates(range[0],range[1]);
+    const data={ start:range[0], length:all.length, dates:all.filter(d=>d<=today) }, full=bodyDays(k), days=full.filter(d=>d>=range[0]&&d<=range[1]), unit=chartUnit(data.length);
+    const head='<div class="segmented wide" role="group" aria-label="Zeitraum">'+[['week','Woche'],['month','Monat'],['year','Jahr']].map(([p,t])=>'<button type="button" data-period="'+p+'" aria-pressed="'+(p===period)+'">'+t+'</button>').join('')+'</div>'+
+      '<div class="rbperiod"><div><h2>'+periodName(period,hv.anchor,range)+'</h2></div><div style="display:flex"><button type="button" class="iconbtn" data-step="-1" aria-label="Zeitraum davor"><i class="ph ph-caret-left"></i></button><button type="button" class="iconbtn" data-step="1" aria-label="Zeitraum danach"'+(range[1]>=today?' disabled':'')+'><i class="ph ph-caret-right"></i></button></div></div>';
+    if(!days.length) return head+'<p class="emptytext">Keine Werte in diesem Zeitraum.</p>'+effectsPanel(k);
+    const mean=meanOf(days.map(b.of)), before=stepAnchor(period,hv.anchor,-1), prev=periodRange(period,before), old=full.filter(d=>d>=prev[0]&&d<=prev[1]).map(b.of), latest=bodyLatest(k);
+    const versus=period==='week'?'in der Woche davor':period==='month'?'im '+before.toLocaleDateString('de-DE',{month:'long'}):String(before.getFullYear());
+    const change=days.length>=3&&old.length>=3?mean-meanOf(old):null, small=change!==null&&Math.abs(change)<(k==='sleep'?60:k==='steps'?50:.5);
+    const text=[change===null?'':small?'Etwa wie '+versus+'.':b.diff(Math.abs(change)).replace('+','')+(k==='steps'?' Schritte':'')+' '+(k==='sleep'||k==='steps'?(change>0?'mehr':'weniger'):(change>0?'höher':'niedriger'))+' als '+versus+'.',
+      range[1]>=today?sentence(latest.when[0].toUpperCase()+latest.when.slice(1)+' '+b.fmt(latest.value)+(b.unit?' '+b.unit:'')+(latest.usual?', üblich sind '+usualText(k,latest.usual):'')):'',
+      change===null?times(days.length,b.night?'Nacht':'Tag',b.night?'Nächte':'Tage')+' mit Werten.':''].filter(Boolean).join(' ');
+    const lead=leadPanel(b.night?'Im Schnitt pro Nacht':'Im Schnitt pro Tag',b.fmt(mean),b.unit||'Schritte',text);
+    const c={ k, b, data, days, full, unit, range, mean, period, band:unit==='day'?usualRange(k,days[days.length-1]):null };
+    return head+lead+{ sleep:sleepParts, night:nightParts, pulse:pulseParts, steps:stepParts }[k](c).join('')+effectsPanel(k);
+  }
+
+  /* Gemeinsame Zeitachse der Detailseiten: Tage bei Woche und Monat, Wochen beim Jahr. */
+  function timeAxis(c, values){
+    const buckets=bucketize(c.data,values,c.unit), find=i=>buckets.find(b=>i>=b.from&&i<=b.to), name=i=>c.unit==='day'?healthDay(c.data.dates[i]):'Woche ab '+shortLabel(c.data.dates[i]);
+    return { buckets, name, find, opts:{ slots:c.data.length, last:c.data.dates.length-1, ticks:axisTicks(c.data,c.period), weekends:c.unit==='day'?c.data.start:null, span:i=>{ const b=find(i); return [b.from,b.to]; } } };
+  }
+  const slotBar=(b,{x,sx})=>{ const n=(b.to-b.from+1)*sx, w=Math.min(28,n*.76); return [x(b.from)+(n-w)/2,w]; };
+  const valuesOf=(c,of)=>c.data.dates.map(d=>c.days.includes(d)||of!==c.b.of?of(d)??null:null);
+  const bandKey=c=>c.band?[['var(--score-0)','üblicher Bereich','box']]:[];
+  const perUnit=c=>c.unit==='day'?(c.b.night?'pro Nacht':'pro Tag'):'im Schnitt je Woche';
+
+  function barPart(c, title, o={}){
+    const today=fmtDate(new Date()), open=c.k==='steps'&&c.unit==='day'?c.b.of(today):null, scale=c.k==='sleep'?3600:1;
+    const values=valuesOf(c,c.b.of), i0=c.data.dates.indexOf(today);
+    if(open!=null&&i0>=0) values[i0]=open;
+    const a=timeAxis(c,values), vals=a.buckets.map(b=>b.value).filter(v=>v!==null), max=Math.max(...vals)/scale, marks=c.k==='sleep'?[3,6,9,12].filter(m=>m<=max+.5):marksFor(max);
+    return chartPanel(title,plot(c.k+'main',{ ...a.opts, lo:0, hi:Math.max(max*1.04,marks[marks.length-1]||1), marks, right:o.right||26, mark:o.mark, band:c.band&&c.k==='sleep'?c.band.map(v=>v/scale):null, unit:(c.k==='sleep'?'Stunden ':'')+perUnit(c),
+      legend:legend([...(c.k==='sleep'?bandKey(c):[['var(--ink)','Schnitt']]),...(open!=null&&i0>=0?[['var(--score-1)','heute bisher','box']]:[])])||null, aria:c.b.name+' '+perUnit(c),
+      tip:i=>{ const b=a.find(i); return '<b>'+a.name(b.from)+'</b> '+(b.value===null?'kein Wert':c.b.fmt(b.value)+' '+(c.b.unit||'Schritte')); },
+      draw:g=>a.buckets.map(b=>b.value===null?'':barOf(...slotBar(b,g),g.y(b.value/scale),g.bottom,open!=null&&b.from===i0?'var(--score-1)':'var(--score-2)')).join('')+(c.k==='steps'?lineOf([[0,g.y(c.mean)],[g.w,g.y(c.mean)]],'var(--ink)'):'') }));
+  }
+  function weekdayPart(c, minRange){
+    if(c.period==='week') return '';
+    const groups=['Mo','Di','Mi','Do','Fr','Sa','So'].map((label,i)=>{ const v=c.days.filter(d=>(parseDate(d).getDay()+6)%7===i).map(c.b.of); return { label, value:v.length>=MIN_DAYS_PER_BAR?meanOf(v):null }; });
+    const some=groups.filter(g=>g.value!==null);
+    if(some.length<4) return '';
+    const top=Math.max(...some.map(g=>g.value)), fmt=v=>c.k==='steps'?fmtPlain(v/1000)+'k':c.b.fmt(v);
+    return '<section class="panel mspanel"><h2>Nach Wochentag</h2><p>'+(c.k==='sleep'?'Stunden, Tag des Aufwachens':'Schnitt pro Tag')+(some.length<7?', Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen':'')+'</p>'+valueBars(chartWidth(),groups,64,minRange,fmt,v=>v===top?'var(--score-3)':'var(--score-2)','Nach Wochentag: '+groups.map(g=>g.label+' '+(g.value===null?'zu wenig Daten':fmt(g.value))).join(', '),true)+'</section>';
+  }
+  /* Schnitt je Stunde. Kommen die Werte nur einmal am Tag, gäbe es nichts zu sehen. */
+  function hourPart(c, key, title, sum){
+    const lists=c.days.map(d=>((health.days[d]||{}).day||{})[key]).filter(l=>Array.isArray(l)&&l.filter(v=>v!=null&&v>0).length>=5);
+    if(lists.length<3) return '';
+    const v=Array.from({length:24},(_,h)=>sum?lists.reduce((s,l)=>s+(l[h]||0),0)/lists.length:meanOf(lists.map(l=>l[h]??null)));
+    const known=v.map((x,h)=>[x,h]).filter(x=>x[0]!==null), top=known.reduce((a,x)=>x[0]>a[0]?x:a), low=known.reduce((a,x)=>x[0]<a[0]?x:a), r=sum?{ lo:0, hi:top[0]*1.05||1, marks:marksFor(top[0],2) }:rangeFor(known.map(x=>x[0]));
+    return chartPanel(title,plot(c.k+key,{ ...r, slots:24, height:86, right:sum?38:26, ticks:[0,6,12,18].map(h=>[h,h+' Uhr']), aria:title, unit:'Schnitt je Stunde aus '+lists.length+' Tagen',
+      tip:h=>'<b>'+h+' bis '+(h+1)+' Uhr</b> '+(v[h]===null?'kein Wert':fmtInt(v[h])+' '+(sum?'Schritte':'bpm')),
+      draw:({x,y,sx,bottom})=>sum?v.map((n,h)=>n?barOf(x(h)+sx*.14,sx*.72,y(n),bottom,'var(--score-2)'):'').join(''):lineOf(known.map(([n,h])=>[x(h+.5),y(n)]),'var(--score-2)') }),
+      sum?'Die meisten Schritte machst du zwischen '+top[1]+' und '+(top[1]+1)+' Uhr.':'Am höchsten gegen '+top[1]+' Uhr, am ruhigsten gegen '+low[1]+' Uhr.');
+  }
+
+  function sleepParts(c){ return [barPart(c,'Dauer'), bedtimePart(c), weekdayPart(c,8*3600), phasePart(c), happinessBySleep()]; }
+  /* Stunden seit Mitternacht vor dem Aufwachtag. 23 Uhr am Vorabend ist -1. */
+  const clockOf=(d,stamp)=>stamp?(Date.parse(stamp+':00Z')-Date.parse(d+'T00:00:00Z'))/36e5:null;
+  const fmtClockTime=h=>{ const m=Math.round(((h+48)%24)*60)%1440; return Math.floor(m/60)+':'+String(m%60).padStart(2,'0'); };
+  function bedtimePart(c){
+    const of=key=>d=>clockOf(d,((health.days[d]||{}).sleep||{})[key]), nights=c.days.filter(d=>of('start')(d)!==null);
+    if(!nights.length) return '';
+    const s=timeAxis(c,valuesOf(c,of('start'))), e=timeAxis(c,valuesOf(c,of('end'))), starts=nights.map(of('start')), ends=nights.map(of('end')), free=d=>[0,6].includes(parseDate(d).getDay());
+    const lo=Math.floor(Math.min(...s.buckets.map(b=>b.value).filter(v=>v!==null))), hi=Math.ceil(Math.max(...e.buckets.map(b=>b.value).filter(v=>v!==null))), spread=v=>v.length<3?'im Mittel':'± '+Math.round(deviation(v)*60)+' Min.';
+    const off=nights.filter(free).map(of('start')), work=nights.filter(d=>!free(d)).map(of('start')), late=off.length>=2&&work.length>=3?Math.round((meanOf(off)-meanOf(work))*60):null;
+    // Früh liegt oben: Die Achse läuft vom Einschlafen nach unten zum Aufwachen.
+    return chartPanel('Schlafenszeit',healthStatRow([['Eingeschlafen',fmtClockTime(meanOf(starts)),spread(starts)],['Aufgewacht',fmtClockTime(meanOf(ends)),spread(ends)],...(late===null?[]:[['Vor freien Tagen',(late<0?'−':'+')+Math.abs(late)+' Min.',late<0?'früher':'später']])])+
+      plot('bedtime',{ ...s.opts, lo:-hi, hi:-lo, height:130, right:46, marks:Array.from({length:hi-lo+1},(_,i)=>lo+i).filter(h=>(h+48)%2===1).map(h=>-h), mark:v=>((-v+24)%24)+' Uhr', unit:c.unit==='day'?'vom Einschlafen bis zum Aufwachen':'im Schnitt je Woche', aria:'Schlafenszeit',
+        tip:i=>{ const a=s.find(i), b=e.find(i); return '<b>'+s.name(a.from)+'</b> '+(a.value===null?'kein Wert':fmtClockTime(a.value)+' bis '+fmtClockTime(b.value)+' Uhr'); },
+        draw:g=>s.buckets.map((b,i)=>{ if(b.value===null) return ''; const [x,w]=slotBar(b,g), y=g.y(-b.value); return '<rect x="'+x.toFixed(1)+'" width="'+w.toFixed(1)+'" y="'+y.toFixed(1)+'" height="'+(g.y(-e.buckets[i].value)-y).toFixed(1)+'" rx="'+Math.min(4,w/2).toFixed(1)+'" fill="var(--score-2)"/>'; }).join('') }));
+  }
+  function phasePart(c){
+    const share=days=>{ const t=['light','deep','rem'].map(p=>days.reduce((s,d)=>s+(health.days[d].sleep[p]||0),0)), sum=t[0]+t[1]+t[2]; return sum?t.map(v=>v/sum*100):null; };
+    const known=c.days.filter(d=>{ const s=health.days[d].sleep; return s.deep||s.rem; });
+    if(!known.length) return '';
+    const last=known[known.length-1], rows=[[c.range[1]>=fmtDate(new Date())&&last===fmtDate(new Date())?'Letzte Nacht':'Nacht auf '+shortLabel(last),share([last])],...(known.length>1?[['Schnitt aus '+known.length+' Nächten',share(known)]]:[])], W=chartWidth();
+    const body=rows.map(([name,v],j)=>{ let x=0; const top=j*56+14; return '<text class="strong" x="0" y="'+top+'">'+name+'</text>'+v.map((p,i)=>{ const w=p/100*W, r='<rect x="'+x.toFixed(1)+'" width="'+Math.max(0,w-2).toFixed(1)+'" y="'+(top+8)+'" height="22" rx="4" fill="var(--score-'+(i+1)+')"/>'+(w>38?'<text class="inbar" x="'+(x+8).toFixed(1)+'" y="'+(top+23)+'" style="fill:'+(i===2?'var(--on-accent)':'var(--ink)')+'">'+Math.round(p)+' %</text>':''); x+=w; return r; }).join(''); }).join('');
+    return chartPanel('Schlafphasen','<div class="rbkey">'+legend([['var(--score-1)','leicht','box'],['var(--score-2)','tief','box'],['var(--score-3)','REM','box']])+'</div><svg role="img" aria-label="'+rows.map(([n,v])=>n+': leicht '+Math.round(v[0])+' %, tief '+Math.round(v[1])+' %, REM '+Math.round(v[2])+' %').join('. ')+'" height="'+(rows.length*56-8)+'" viewBox="0 0 '+W+' '+(rows.length*56-8)+'" style="cursor:default">'+body+'</svg>','Phasen sind geschätzt. Aussagekräftiger als eine einzelne Nacht ist der Schnitt.');
+  }
+  function happinessBySleep(){
+    const nights=happyDays().map(([d,v])=>[BODY.sleep.of(d),v]).filter(x=>x[0]).map(([s,v])=>[s/3600,v]);
+    return happinessPanel('Happiness nach Schlaf','Stunden Schlaf in der Nacht davor, alle Tage, Zahlen ab '+MIN_DAYS_PER_BAR+' Tagen',[['unter 6',0,6],['6 bis 7',6,7],['7 bis 8',7,8],['ab 8',8,99]].map(([l,a,b])=>[l,nights.filter(x=>x[0]>=a&&x[0]<b).map(x=>x[1])]));
+  }
+
+  function linePart(c, title){
+    const a=timeAxis(c,valuesOf(c,c.b.of)), pts=a.buckets.filter(b=>b.value!==null), r=rangeFor([...pts.map(b=>b.value),...(c.band||[])]), odd=c.band&&pts.some(b=>b.value>c.band[1]);
+    return chartPanel(title,plot(c.k+'main',{ ...a.opts, ...r, band:c.band, unit:'bpm '+perUnit(c), aria:c.b.name+' '+perUnit(c), legend:legend([...bandKey(c),...(odd?[['var(--score-neg-2)','höher als üblich','dot']]:[])])||null,
+      tip:i=>{ const b=a.find(i); return '<b>'+a.name(b.from)+'</b> '+(b.value===null?'kein Wert':fmtPlain(b.value)+' bpm'); },
+      draw:({x,y})=>{ const p=pts.map(b=>[x((b.from+b.to+1)/2),y(b.value),b.value]); return (p.length>1?lineOf(p,'var(--score-2)'):'')+p.filter(q=>p.length<8||(c.band&&q[2]>c.band[1])).map(q=>dotOf(q,c.band&&q[2]>c.band[1]?'var(--score-neg-2)':'var(--score-3)')).join(''); } }));
+  }
+  function nightParts(c){
+    const odd=c.band?c.days.filter(d=>c.b.of(d)>c.band[1]).reverse().slice(0,5):[], mid=c.band?(c.band[0]+c.band[1])/2:0;
+    const months=sportSpans('month'), m=months.map(s=>{ const v=c.full.filter(d=>d>=s.from&&d<=s.to).map(c.b.of); return v.length>=5?meanOf(v):null; }), known=m.map((v,i)=>[i,v]).filter(x=>x[1]!==null);
+    return [linePart(c,'Verlauf'),
+      odd.length?listPanel('Auffällige Nächte',odd.map(d=>['ph-moon',healthDay(d),fmtPlain(c.b.of(d)-mid)+' über deinem Schnitt',fmtInt(c.b.of(d))+' bpm'])):'',
+      known.length<3?'':chartPanel('Letzte 12 Monate',plot('nightyear',{ ...rangeFor(known.map(x=>x[1])), slots:12, height:80, ticks:spanTicks(months), unit:'Schnitt pro Monat', aria:'Nachtpuls pro Monat', tip:i=>'<b>'+months[i].name+'</b> '+(m[i]===null?'zu wenig Werte':fmtPlain(m[i])+' bpm'),
+        draw:({x,y})=>{ const p=known.map(([i,v])=>[x(i+.5),y(v)]); return lineOf(p,'var(--score-2)')+dotOf(p[p.length-1],'var(--score-3)'); } }),'Ein sinkender Nachtpuls passt oft zu besserer Ausdauer.')];
+  }
+  function pulseParts(c){
+    const day=d=>(health.days[d]||{}).day||{}, spans=c.unit==='day'&&c.days.some(d=>day(d).high);
+    if(!spans) return [linePart(c,'Verlauf'),hourPart(c,'pulseHours','Dein typischer Tag')];
+    const a=timeAxis(c,valuesOf(c,c.b.of)), known=c.days.filter(d=>day(d).high), r=rangeFor(known.flatMap(d=>[day(d).low,day(d).high]));
+    return [chartPanel('Spanne pro Tag',plot('pulsemain',{ ...a.opts, ...r, aria:'Puls pro Tag, niedrigster bis höchster Wert', right:30, legend:legend([['var(--score-1)','niedrigster bis höchster Wert','box'],['var(--score-3)','Schnitt','dot']]),
+      tip:i=>{ const d=c.data.dates[i], v=day(d); return '<b>'+healthDay(d)+'</b> '+(!c.days.includes(d)?'kein Wert':(v.high?fmtInt(v.low)+' bis '+fmtInt(v.high)+', ':'')+'Schnitt '+fmtInt(v.pulse)+' bpm'); },
+      draw:g=>a.buckets.map(b=>{ const v=day(c.data.dates[b.from]); if(b.value===null) return ''; const [x,w]=slotBar(b,g); return (v.high?'<rect x="'+x.toFixed(1)+'" width="'+w.toFixed(1)+'" y="'+g.y(v.high).toFixed(1)+'" height="'+Math.max(2,g.y(v.low)-g.y(v.high)).toFixed(1)+'" rx="'+Math.min(4,w/2).toFixed(1)+'" fill="var(--score-1)"/>':'')+'<circle cx="'+(x+w/2).toFixed(1)+'" cy="'+g.y(b.value).toFixed(1)+'" r="2.6" fill="var(--score-3)"/>'; }).join('') })),
+      hourPart(c,'pulseHours','Dein typischer Tag')];
+  }
+  function stepParts(c){
+    const best=c.days.reduce((a,d)=>c.b.of(d)>c.b.of(a)?d:a), many=c.days.filter(d=>c.b.of(d)>=10000).length, runs=new Set(health.activities.filter(a=>a.sport==='run').map(a=>a.day)), w=c.days.filter(d=>runs.has(d)).map(c.b.of), wo=c.days.filter(d=>!runs.has(d)).map(c.b.of);
+    return [barPart(c,'Verlauf',{ right:30, mark:v=>v>=1000?fmtPlain(v/1000)+'k':v }), hourPart(c,'stepHours','Zu welcher Uhrzeit?',true), weekdayPart(c,10000),
+      listPanel('In diesem Zeitraum',[['ph-trophy','Bester Tag',longDay(best),fmtInt(c.b.of(best))],['ph-flag','Tage ab 10.000 Schritten','von '+times(c.days.length,'Tag','Tagen'),String(many)],['ph-sigma','Zusammen','',fmtInt(c.days.reduce((s,d)=>s+c.b.of(d),0))],...(w.length>=3&&wo.length>=3?[['ph-person-simple-run','An Tagen mit Lauf','im Vergleich zu anderen Tagen',signed(meanOf(w)-meanOf(wo))]]:[])])];
+  }
+
+  /* Vergleicht einen Messwert nach Tagen mit und ohne etwas, wie „Habits und Happiness“ in Muster.
+     Schlaf und Nachtpuls hängen vom Tag davor ab, Schritte und Tagespuls vom selben Tag. Es zählen alle Tage, nicht nur der Zeitraum. */
+  function bodyEffects(k){
+    const b=BODY[k], first=health.activities.length?health.activities[health.activities.length-1].day:null, trained=new Set(health.activities.filter(isTraining).map(a=>a.day));
+    const days=bodyDays(k).map(d=>({ d, v:b.of(d), ref:b.night?fmtDate(addDays(parseDate(d),-1)):d }));
+    const row=(key,name,list,test)=>{
+      const w=list.filter(test).map(x=>x.v), wo=list.filter(x=>!test(x)).map(x=>x.v), enough=w.length>=MIN_DAYS_PER_HABIT&&wo.length>=MIN_DAYS_PER_HABIT;
+      return { key, name, count:w.length, withoutCount:wo.length, withMean:meanOf(w), withoutMean:meanOf(wo), diff:enough?meanOf(w)-meanOf(wo):null };
+    };
+    const rows=[];
+    if(first) rows.push(row('training','Training',days.filter(x=>x.ref>=first),x=>trained.has(x.ref)));
+    if(k!=='sleep') rows.push(row('short','Schlaf unter 7 Std.',days.filter(x=>BODY.sleep.of(x.d)),x=>BODY.sleep.of(x.d)<7*3600));
+    if(k!=='steps') rows.push(row('steps','Ab 10.000 Schritten',days.filter(x=>BODY.steps.of(x.ref)!=null),x=>BODY.steps.of(x.ref)>=10000));
+    const logged=days.filter(x=>hasEntries(x.ref));
+    state.habits.forEach(h=>h.options.forEach(o=>rows.push(row(h.id+'|'+o.id,h.options.length===1?h.name:o.label.toLowerCase().includes(h.name.toLowerCase())?o.label:h.name+': '+o.label,logged,x=>state.entries[x.ref][h.id]===o.id))));
+    return rows;
+  }
+  function effectsPanel(k){
+    const b=BODY[k], all=bodyEffects(k), rows=all.filter(r=>r.diff!==null).sort((x,y)=>y.diff-x.diff), thin=all.length-rows.length, title='Zusammenhänge';
+    const rule='mindestens '+MIN_DAYS_PER_HABIT+' Tage mit und '+MIN_DAYS_PER_HABIT+' ohne';
+    if(!rows.length) return '<section class="panel mspanel"><h2>'+title+'</h2><p>Hier erscheinen deine Habits, Training und mehr, sobald es '+rule+' gibt.</p></section>';
+    const means=hv.effects==='means', max=Math.max(b.scale,...rows.map(r=>Math.abs(r.diff))), mean=b.mean||b.fmt, vals=rows.flatMap(r=>[r.withMean,r.withoutMean]), lo=Math.min(...vals), span=Math.max(...vals)-lo||1, at=v=>(v-lo)/span*100;
+    const word=(n,dative)=>n+(n===1?' Tag':dative?' Tagen':' Tage');
+    return '<section class="panel mspanel healtheffects"><div class="mshead"><h2>'+title+'</h2><div class="segmented" role="group" aria-label="Darstellung">'+[['diff','Unterschied'],['means','Schnitt']].map(([v,t])=>'<button type="button" data-effects="'+v+'" aria-pressed="'+(hv.effects===v)+'">'+t+'</button>').join('')+'</div></div><p>'+(means?'<span class="msdot with"></span>mit &nbsp; <span class="msdot without"></span>ohne &nbsp; ':'')+b.name+(b.night?' in der Nacht nach Tagen':' an Tagen')+' mit dem jeweiligen Punkt, verglichen mit Tagen ohne. Es zählen alle bisherigen Tage.</p>'+
+      rows.map(r=>{
+        const good=r.diff*b.more>=0, none=/^±?0([ ,]|$)/.test(b.diff(r.diff)), open=hv.open===r.key, x=at(r.withMean), z=at(r.withoutMean);
+        return '<button type="button" class="msrow" data-effect="'+escapeHtml(r.key)+'" aria-expanded="'+open+'"><span class="name">'+escapeHtml(r.name)+'<small>'+word(r.count)+'</small></span>'+
+          (means?'<span class="dots"><i style="left:0;right:0"></i><i style="left:'+Math.min(x,z).toFixed(1)+'%;width:'+Math.abs(x-z).toFixed(1)+'%;background:'+(good?'var(--score-1)':'var(--score-neg-1)')+'"></i><i class="msdot without" style="left:'+z.toFixed(1)+'%"></i><i class="msdot with" style="left:'+x.toFixed(1)+'%"></i></span><span class="diff">'+mean(r.withMean)+'</span>':
+          '<span class="diffbar"><i style="'+(r.diff<0?'right':'left')+':50%;width:'+Math.max(1,Math.abs(r.diff)/max*50).toFixed(1)+'%;background:'+(good?'var(--score-2)':'var(--score-neg-2)')+'"></i></span><span class="diff '+(none?'':good?'pos':'neg')+'">'+b.diff(r.diff)+'</span>')+
+          (open?'<small class="detail">Mit '+mean(r.withMean)+' an '+word(r.count,1)+', ohne '+mean(r.withoutMean)+' an '+word(r.withoutCount,1)+'</small>':'')+'</button>';
+      }).join('')+'<p>'+(thin?'Für '+times(thin,'weiteren Vergleich','weitere Vergleiche')+' fehlen noch Tage, nötig sind '+rule+'. ':'')+'Das zeigt, was zusammen auftritt, nicht was die Ursache ist. Bei vielen Vergleichen ist manches Zufall.</p></section>';
   }
 
   document.getElementById('screen-gesundheit').addEventListener('click', e=>{
-    const svg=e.target.closest('#healthChart svg');
+    const svg=e.target.closest('svg[data-chart]');
     if(svg){
-      const r=svg.getBoundingClientRect(), i=Math.max(0,Math.min(Number(svg.dataset.last),Math.floor((e.clientX-r.left)/r.width*Number(svg.dataset.days))));
-      hv.selected=hv.selected===i?null:i;
+      const r=svg.getBoundingClientRect(), {chart,slots,last,share}=svg.dataset, i=Math.max(0,Math.min(Number(last),Math.floor((e.clientX-r.left)/(r.width*share)*slots)));
+      hv.selected=hv.selected&&hv.selected.id===chart&&hv.selected.i===i?null:{id:chart,i};
       renderHealth();
       return;
     }
     const btn=e.target.closest('button');
     if(!btn) return;
-    const {period,step,metric,all}=btn.dataset;
-    if(period){ hv.period=period; hv.anchor=new Date(); hv.selected=null; hv.all=false; }
-    else if(step){ hv.anchor=stepAnchor(hv.period,hv.anchor,Number(step)); hv.selected=null; hv.all=false; }
-    else if(metric) hv.metric=metric;
+    const {view,sport,detail,source,period,step,all,effects,effect}=btn.dataset, back=btn.id==='healthBack';
+    if(source){ openSourceSheet(source); return; }
+    if(effects) hv.effects=effects;
+    else if(effect) hv.open=hv.open===effect?null:effect;
     else if(all) hv.all=true;
-    else return;
+    else {
+      if(view) hv.view=view;
+      else if(sport) hv.sport=sport;
+      else if(detail){ hv.detail=detail; hv.listTop=window.scrollY; hv.anchor=new Date(); }
+      else if(back) hv.detail=null;
+      else if(period){ hv.period=period; hv.anchor=new Date(); }
+      else if(step) hv.anchor=stepAnchor(hv.period,hv.anchor,Number(step));
+      else return;
+      hv.selected=null; hv.all=false; hv.open=null;
+    }
     renderHealth();
+    if(detail) window.scrollTo(0,0); else if(back) window.scrollTo(0,hv.listTop||0);
   });
 
   /* ---------- export ---------- */
