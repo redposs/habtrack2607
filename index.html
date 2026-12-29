@@ -220,6 +220,18 @@
   .covgrid b{color:var(--ink);font-weight:var(--weight-semibold);}
   .rbmedia{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:none;text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
   .rbmedia .ph{color:var(--ink-muted);}
+  .medianav .textbtn{margin-left:auto;font-size:14px;}
+  .mediatiles .rbtile b{font-size:28px;}
+  .statbar{display:grid;grid-template-columns:minmax(0,112px) 1fr 44px;gap:10px;align-items:center;min-height:36px;font-size:var(--text-base);line-height:1.25;font-weight:var(--weight-semibold);}
+  .statbar .name{overflow-wrap:anywhere;hyphens:auto;}
+  .statbar .track{display:flex;align-items:center;gap:6px;font-size:13px;}
+  .statbar .track i{height:18px;border-radius:5px;background:var(--score-2);}
+  .statbar small{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);text-align:right;white-space:nowrap;}
+  .mediapanel h3{margin:12px 0 2px;font-size:14px;font-weight:var(--weight-semibold);}
+  .mediapanel .lead{margin:6px 0 2px;font-size:var(--text-base);line-height:1.45;}
+  .mediarow .value{flex:none;font-size:var(--text-base);font-weight:var(--weight-semibold);white-space:nowrap;color:var(--score-3);}
+  .field select{display:block;width:100%;height:48px;margin-top:5px;padding:0 12px;border:2px solid transparent;border-radius:14px;background:var(--panel);font-family:var(--font-sans);font-size:16px;font-weight:var(--weight-medium);color:var(--ink);}
+  .field select:focus{border-color:var(--score-3);outline:none;}
   #mediaResults .row .ph-check-circle{color:var(--score-3);font-size:24px;}
   #mediaResults .hint{margin:12px 0;}
   #mediaOverlay .picker{margin-top:0;}
@@ -454,7 +466,11 @@
       <h1>Medien</h1>
       <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
     </header>
-    <div class="segmented wide" role="group" aria-label="Art">
+    <div class="segmented wide" role="group" aria-label="Ansicht">
+      <button type="button" data-mediaview="items">Sammlung</button>
+      <button type="button" data-mediaview="stats">Auswertung</button>
+    </div>
+    <div class="segmented wide" id="mediaFilters" role="group" aria-label="Art">
       <button type="button" data-filter="all">Alle</button>
       <button type="button" data-filter="book">B&uuml;cher</button>
       <button type="button" data-filter="movie">Filme</button>
@@ -1720,10 +1736,11 @@
   }
 
   /* ---------- Bücher, Filme, Serien ----------
-     state.media: [{id, type:'book'|'movie'|'tv', title, by, year, cover, ref, status:'want'|'running'|'done', start, end, rating}]
+     state.media: [{id, type:'book'|'movie'|'tv', title, by, year, cover, ref, status:'want'|'running'|'done', start, end, rating, info}]
+     info: {genres, pages, minutes, episodes, countries, average} aus Open Library oder TMDB, average auf der Skala bis 10. Fehlt info, wird es nachgeladen.
      Medien geben keine Punkte und zählen nicht als Eintrag für den Tag. */
   const MEDIA_TYPES={ book:['Buch','Bücher'], movie:['Film','Filme'], tv:['Serie','Serien'] };
-  let mediaFilter='all';
+  let mediaFilter='all', mediaView='items', mediaYear=null; // mediaYear: Jahr als Text oder 'all'
   let mediaForm=null;   // {id|null, type, date, work, status, start, end, rating}
   let mediaSearchTimer=null, mediaSearchNo=0;
 
@@ -1759,6 +1776,9 @@
   }
 
   function renderMedien(){
+    document.querySelectorAll('#screen-medien [data-mediaview]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mediaview===mediaView));
+    document.getElementById('mediaFilters').style.display=mediaView==='items'?'':'none';
+    if(mediaView==='stats'){ renderMediaStats(); return; }
     document.querySelectorAll('#screen-medien [data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===mediaFilter));
     const today=fmtDate(new Date());
     const items=state.media.filter(m=>mediaFilter==='all'||m.type===mediaFilter);
@@ -1775,8 +1795,12 @@
       +years.map(y=>{ const list=done.filter(m=>m.end.startsWith(y)); return panel('Beendet '+y,'<span class="avg">'+mediaCount(list)+'</span>',grid(list,m=>(m.rating?'<b>'+Number(m.rating)+'</b>, ':'')+parseDate(m.end).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))); }).join('');
   }
   document.getElementById('screen-medien').addEventListener('click', e=>{
-    const btn=e.target.closest('[data-filter]');
-    if(btn){ mediaFilter=btn.dataset.filter; renderMedien(); }
+    const btn=e.target.closest('[data-filter],[data-mediaview],[data-mediayear]');
+    if(!btn) return;
+    if(btn.dataset.filter) mediaFilter=btn.dataset.filter;
+    else if(btn.dataset.mediaview){ mediaView=btn.dataset.mediaview; if(mediaView==='stats') fillMediaInfo(); }
+    else mediaYear=btn.dataset.mediayear;
+    renderMedien();
   });
 
   /* date: Tag, der für Start und Ende vorgeschlagen wird. finish: gleich auf „Beendet“ stellen */
@@ -1784,8 +1808,8 @@
     const m=id && state.media.find(x=>x.id===id);
     const today=fmtDate(new Date());
     if(date>today) date=today;
-    mediaForm=m ? {id, type:m.type, date, work:m, status:finish?'done':m.status, start:m.start||'', end:m.end||(finish?date:''), rating:m.rating||null}
-      : {id:null, type:mediaFilter==='all'||activeTab!=='medien'?'book':mediaFilter, date, work:null, status:activeTab==='medien'?'want':'running', start:'', end:'', rating:null};
+    mediaForm=m ? {id, type:m.type, date, work:m, status:finish?'done':m.status, start:m.start||'', end:m.end||(finish?date:''), rating:m.rating||null, pages:(m.info&&m.info.pages)||'', genre:(m.info&&m.info.genres&&m.info.genres[0])||''}
+      : {id:null, type:mediaFilter==='all'||activeTab!=='medien'?'book':mediaFilter, date, work:null, status:activeTab==='medien'?'want':'running', start:'', end:'', rating:null, pages:'', genre:''};
     document.getElementById('mediaFormTitle').textContent=m?m.title:'Hinzufügen';
     document.getElementById('mediaTypes').style.display=m?'none':'';
     document.getElementById('mediaSearchField').style.display=m?'none':'';
@@ -1803,9 +1827,156 @@
     document.querySelectorAll('#mediaTypes [data-type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===mediaForm.type));
   }
 
+  /* Open Library kennt nur freie Schlagworte. Das Genre mit den meisten Treffern gewinnt, bei Gleichstand das frühere. */
+  const BOOK_GENRES=[
+    ['Science-Fiction',/science[ -]fiction|dystop|cyberpunk/i], ['Fantasy',/fantasy|wizard|magic|magie/i], ['Krimi',/myster|detective|crime|krimi|murder|police/i],
+    ['Thriller',/thriller|suspense/i], ['Horror',/horror/i], ['Romantik',/romance|love stories|liebesroman/i], ['Historisch',/historical/i], ['Krieg',/\bwar\b|weltkrieg/i],
+    ['Komödie',/humou?r|comedy|satire/i], ['Abenteuer',/adventure|abenteuer/i], ['Biografie',/biograph|memoir|autobiogra/i], ['Geschichte',/world history|^history$|civilization|geschichte/i],
+    ['Ratgeber',/self-help|self-actualization|personal growth|habit|ratgeber/i], ['Sachbuch',/non-?fiction|science \/|business|economics|psychology|philosophy|politic/i], ['Comic',/comic|graphic novel|manga/i]
+  ];
+  const BOOK_GENRE_NAMES=['Roman',...BOOK_GENRES.map(g=>g[0])].sort((a,b)=>a.localeCompare(b,'de'));
+  function bookGenre(subjects){
+    const list=(subjects||[]).filter(t=>!/^(nyt|award|reading level|series):?/i.test(t));
+    const isFiction=list.some(t=>/\bfiction\b|^roman$|novel/i.test(t.replace(/non-?fiction/i,'')));
+    const factual=['Biografie','Geschichte','Ratgeber','Sachbuch'];
+    let best=null, most=0;
+    BOOK_GENRES.forEach(([name,re])=>{
+      if(isFiction && factual.includes(name)) return;
+      const n=list.filter(t=>re.test(t)).length;
+      if(n>most){ best=name; most=n; }
+    });
+    return best || (isFiction?'Roman':null);
+  }
+  function bookInfo(d){
+    const genre=bookGenre(d.subject);
+    return { pages:d.number_of_pages_median||null, genres:genre?[genre]:[], average:(d.ratings_count||0)>=5?round1(d.ratings_average*2):null };
+  }
+
+  /* Titel, die vor der Auswertung eingetragen wurden, bekommen ihre Angaben nachträglich. Schlägt es fehl, folgt der nächste Versuch beim nächsten Öffnen der Auswertung. */
+  let mediaInfoLoading=false;
+  async function fillMediaInfo(){
+    if(mediaInfoLoading) return;
+    mediaInfoLoading=true;
+    const userId=currentUser && currentUser.id;
+    const missing=state.media.filter(m=>m.ref && !m.info);
+    const books=[...new Set(missing.filter(m=>/^ol:\/works\/\w+$/.test(m.ref)).map(m=>m.ref))], screens=[...new Set(missing.filter(m=>m.ref.startsWith('tmdb:')).map(m=>m.ref))];
+    const infos={}, chunks=(list,n)=>Array.from({length:Math.ceil(list.length/n)},(_,i)=>list.slice(i*n,i*n+n));
+    const jobs=[
+      (async()=>{ for(const part of chunks(books,20)){
+        const params=new URLSearchParams({ q:'key:('+part.map(r=>'"'+r.slice(3)+'"').join(' OR ')+')', limit:'20', fields:'key,number_of_pages_median,ratings_average,ratings_count,subject' });
+        const res=await fetch('https://openlibrary.org/search.json?'+params);
+        if(!res.ok) throw new Error('Open Library: '+res.status);
+        ((await res.json()).docs||[]).forEach(d=>infos['ol:'+d.key]=bookInfo(d));
+      } })(),
+      (async()=>{ for(const part of chunks(screens,20)){
+        const { data, error }=await sb.functions.invoke('media-search',{ body:{ refs:part } });
+        if(error) throw error;
+        Object.assign(infos, data.infos||{});
+      } })()
+    ];
+    (await Promise.allSettled(jobs)).forEach(r=>{ if(r.status==='rejected') console.error('Angaben nachladen fehlgeschlagen', r.reason); });
+    mediaInfoLoading=false;
+    if(!Object.keys(infos).length || !currentUser || currentUser.id!==userId || loadedUserId!==userId) return;
+    state.media.forEach(m=>{ if(!m.info && infos[m.ref]) m.info=infos[m.ref]; });
+    scheduleSave();
+    if(activeTab==='medien') renderMedien();
+  }
+
+  /* ---------- Auswertung: nur beendete Titel, jeder Bereich erst ab genug Daten ---------- */
+  const GENRE_ALIAS={ 'Science Fiction':'Science-Fiction', 'Sci-Fi & Fantasy':'Science-Fiction', 'Action & Adventure':'Action', 'War & Politics':'Krieg', 'Kriegsfilm':'Krieg', 'Liebesfilm':'Romantik', 'Dokumentarfilm':'Dokumentation', 'Historie':'Historisch', 'TV-Film':null };
+  function fmtInt(n){ return Math.round(n).toLocaleString('de-DE'); }
+  function fmtMinutes(min){ const h=Math.floor(min/60), m=min%60; return (h?h+' Std. ':'')+(m||!h?m+' Min.':''); }
+  function countBy(items, keysOf){
+    const map=new Map();
+    items.forEach(m=>new Set(keysOf(m)).forEach(k=>{ if(k) map.set(k,[...(map.get(k)||[]),m]); }));
+    return [...map].sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0],'de'));
+  }
+  function statBars(rows){ // [{name, value, note}]
+    const max=Math.max(...rows.map(r=>r.value));
+    return rows.map(r=>'<div class="statbar"><span class="name">'+escapeHtml(r.name)+'</span><span class="track"><i style="width:'+(82*r.value/max).toFixed(1)+'%"></i>'+r.value+'</span><small>'+(r.note||'')+'</small></div>').join('');
+  }
+  function statRow(m, label, value){
+    return '<div class="mediarow"><button type="button" class="open" onclick="openMediaSheet(\''+m.id+'\',\''+fmtDate(new Date())+'\')">'+coverHtml(m)+'<span class="grow"><small>'+label+'</small>'+escapeHtml(m.title)+'</span></button><span class="value">'+value+'</span></div>';
+  }
+
+  function renderMediaStats(){
+    const today=fmtDate(new Date()), thisYear=today.slice(0,4);
+    const finished=state.media.filter(m=>m.status==='done' && m.end);
+    const years=[...new Set([...finished.map(m=>m.end.slice(0,4)),thisYear])].sort();
+    if(mediaYear===null || (mediaYear!=='all' && !years.includes(mediaYear))) mediaYear=finished.some(m=>m.end.startsWith(thisYear)) || !finished.length ? thisYear : years[years.length-2];
+    const all=mediaYear==='all', pos=years.indexOf(mediaYear);
+    const items=finished.filter(m=>all||m.end.startsWith(mediaYear)).sort((a,b)=>b.end.localeCompare(a.end));
+    const books=items.filter(m=>m.type==='book'), films=items.filter(m=>m.type==='movie'), series=items.filter(m=>m.type==='tv');
+    const info=m=>m.info||{}, sum=(list,f)=>list.reduce((a,m)=>a+(f(m)||0),0);
+    const top=(list,f)=>list.reduce((a,m)=>a===null||f(m)>f(a)?m:a,null);
+    const out=[]; let hidden=false;
+    const panel=(ok,title,right,body)=>{ if(ok) out.push('<section class="panel mediapanel"><div class="panelhead"><h2>'+title+'</h2><span class="avg">'+right+'</span></div>'+body()+'</section>'); else hidden=true; };
+
+    const arrow=(dir,label)=>{ const y=years[pos+dir]; return '<button type="button" class="iconbtn" aria-label="'+label+'" '+(y?'data-mediayear="'+y+'"':'disabled')+'><i class="ph ph-caret-'+(dir<0?'left':'right')+'"></i></button>'; };
+    const nav='<div class="rbperiod medianav"><div><h2>'+(all?'Alle Jahre':mediaYear)+'</h2></div><button type="button" class="textbtn" data-mediayear="'+(all?years[years.length-1]:'all')+'">'+(all?'Nach Jahr':'Alle Jahre')+'</button>'+(all?'':'<div style="display:flex">'+arrow(-1,'Jahr davor')+arrow(1,'Jahr danach')+'</div>')+'</div>';
+
+    const tile=(list,type,extra)=>list.length?'<div class="rbtile"><b>'+list.length+'</b><small>'+MEDIA_TYPES[type][list.length===1?0:1]+(extra?', '+extra:'')+'</small></div>':'';
+    const pages=sum(books,m=>info(m).pages), minutes=sum(films,m=>info(m).minutes), episodes=sum(series,m=>info(m).episodes);
+    const tiles=tile(books,'book',pages?fmtInt(pages)+' Seiten':'')+tile(films,'movie',minutes?(minutes<120?minutes+' Minuten':fmtInt(minutes/60)+' Stunden'):'')+tile(series,'tv',episodes?fmtInt(episodes)+(episodes===1?' Folge':' Folgen'):'');
+
+    // Genres
+    const withGenre=items.filter(m=>(info(m).genres||[]).length);
+    panel(withGenre.length>=3,'Genres','Anzahl und Bewertung',()=>statBars(countBy(withGenre,m=>info(m).genres.map(g=>g in GENRE_ALIAS?GENRE_ALIAS[g]:g)).slice(0,6).map(([name,list])=>{
+      const mean=meanOf(list.map(m=>m.rating||null));
+      return { name, value:list.length, note:mean===null?'':'Ø '+fmtPlain(mean) };
+    })));
+
+    // Lesezeit
+    const days=m=>Math.round((parseDate(m.end)-parseDate(m.start))/DAY_MS)+1;
+    const timed=books.filter(m=>m.start), paced=timed.filter(m=>info(m).pages);
+    panel(timed.length>=2,'Lesezeit','',()=>{
+      const mean=Math.round(sum(timed,days)/timed.length), slow=top(timed,days), fast=top(timed,m=>-days(m)), fmt=n=>n+(n===1?' Tag':' Tage');
+      return '<p class="lead">Im Schnitt brauchst du <b>'+fmt(mean)+'</b> für ein Buch'+(paced.length?', das sind rund <b>'+fmtInt(sum(paced,m=>info(m).pages)/sum(paced,days))+' Seiten am Tag</b>':'')+'.</p>'
+        +(days(slow)!==days(fast)?statRow(fast,'Am schnellsten',fmt(days(fast)))+statRow(slow,'Am längsten',fmt(days(slow))):'');
+    });
+
+    // Rekorde
+    const paged=books.filter(m=>info(m).pages), lengthy=films.filter(m=>info(m).minutes), rated=items.filter(m=>m.rating);
+    const records=(paged.length>=2?statRow(top(paged,m=>info(m).pages),'Längstes Buch',fmtInt(info(top(paged,m=>info(m).pages)).pages)+' Seiten')+statRow(top(paged,m=>-info(m).pages),'Kürzestes Buch',fmtInt(info(top(paged,m=>-info(m).pages)).pages)+' Seiten'):'')
+      +(lengthy.length>=2?statRow(top(lengthy,m=>info(m).minutes),'Längster Film',fmtMinutes(info(top(lengthy,m=>info(m).minutes)).minutes)):'')
+      +(rated.length>=3?statRow(top(rated,m=>m.rating),'Beste Bewertung',top(rated,m=>m.rating).rating):'');
+    panel(records,'Rekorde','',()=>records);
+
+    // Am häufigsten
+    const frequent=(list,label)=>countBy(list,m=>(m.by||'').split(', ')).filter(([,l])=>l.length>=2).slice(0,2).map(([name,l])=>'<div class="mediarow"><span class="grow" style="font-weight:var(--weight-semibold)"><small>'+label+'</small>'+escapeHtml(name)+'</span><span class="value">'+mediaCount(l)+'</span></div>').join('');
+    const often=frequent(books,'Autor oder Autorin')+frequent(films,'Regie');
+    panel(often,'Am häufigsten','',()=>often);
+
+    // Du und die anderen
+    const compared=rated.filter(m=>info(m).average), gap=m=>round1(m.rating-info(m).average);
+    panel(compared.length>=3,'Du und die anderen','',()=>{
+      const mean=round1(sum(compared,gap)/compared.length), up=top(compared,gap), down=top(compared,m=>-gap(m)), value=m=>m.rating+' statt '+fmtPlain(info(m).average);
+      return '<p class="lead">'+(mean===0?'Du bewertest im Schnitt etwa wie andere.':'Du bewertest im Schnitt <b>'+fmtPlain(Math.abs(mean))+(Math.abs(mean)===1?' Punkt ':' Punkte ')+(mean>0?'besser':'strenger')+'</b> als andere.')+'</p>'
+        +(gap(up)>0?statRow(up,'Gefiel dir besser',value(up)):'')+(gap(down)<0?statRow(down,'Gefiel dir weniger',value(down)):'');
+    });
+
+    // Zeitreise
+    const dated=items.filter(m=>/^\d{4}$/.test(m.year||'')), placed=items.filter(m=>(info(m).countries||[]).length);
+    panel(dated.length>=3,'Zeitreise','',()=>{
+      const old=top(dated,m=>-m.year), names=new Intl.DisplayNames(['de'],{type:'region'});
+      const country=c=>{ if(c==='US') return 'USA'; if(c==='GB') return 'Großbritannien'; try{ return names.of(c); }catch(e){ return c; } };
+      return '<h3>Jahrzehnte</h3>'+statBars(countBy(dated,m=>[m.year.slice(0,3)+'0er']).sort((a,b)=>b[0].localeCompare(a[0])).map(([name,l])=>({name,value:l.length})))
+        +(placed.length>=3?'<h3>Länder, Filme und Serien</h3>'+statBars(countBy(placed,m=>info(m).countries.map(country)).slice(0,5).map(([name,l])=>({name,value:l.length}))):'')
+        +statRow(old,'Ältester Titel',old.year);
+    });
+
+    // Happiness an Filmtagen
+    const filmDays=new Set(films.map(m=>m.end)), happy={ with:[], without:[] };
+    Object.keys(state.happiness||{}).filter(d=>d<=today && (all||d.startsWith(mediaYear))).forEach(d=>happy[filmDays.has(d)?'with':'without'].push(happinessScore(d)));
+    panel(happy.with.length>=3 && happy.without.length>=3,'Happiness an Filmtagen','',()=>'<p class="lead">An Tagen mit Film lag deine Happiness bei <b>'+fmtPlain(meanOf(happy.with))+'</b>, sonst bei <b>'+fmtPlain(meanOf(happy.without))+'</b>.</p><p class="hint" style="margin:0">'+happy.with.length+' Filmtage, '+happy.without.length+' andere Tage</p>');
+
+    document.getElementById('mediaLists').innerHTML=nav+(tiles?'<div class="rbtiles mediatiles">'+tiles+'</div>':'')+out.join('')
+      +(items.length?(hidden?'<p class="hint" style="text-align:center">Weitere Auswertungen erscheinen, sobald genug Titel beendet sind.</p>':''):'<p class="emptytext">Hier ist noch nichts beendet.</p>');
+  }
+
   /* ---------- Suche: Bücher direkt bei Open Library, Filme und Serien über die Supabase-Funktion ---------- */
   async function searchBooks(query){
-    const params=new URLSearchParams({ q:query, lang:'de', limit:'8', fields:'key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.cover_i,editions.language' });
+    const params=new URLSearchParams({ q:query, lang:'de', limit:'8', fields:'key,title,author_name,first_publish_year,cover_i,number_of_pages_median,ratings_average,ratings_count,subject,editions,editions.title,editions.cover_i,editions.language' });
     const res=await fetch('https://openlibrary.org/search.json?'+params);
     if(!res.ok) throw new Error('Open Library: '+res.status);
     return ((await res.json()).docs||[]).map(d=>{
@@ -1813,7 +1984,7 @@
       const ed=d.editions && d.editions.docs && d.editions.docs[0];
       const german=ed && (ed.language||[]).includes('ger') ? ed : null;
       const cover=(german && german.cover_i) || d.cover_i;
-      return { ref:'ol:'+d.key, title:(german && german.title) || d.title, by:(d.author_name||[]).slice(0,2).join(', '), year:String(d.first_publish_year||''), cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-M.jpg':null };
+      return { ref:'ol:'+d.key, title:(german && german.title) || d.title, by:(d.author_name||[]).slice(0,2).join(', '), year:String(d.first_publish_year||''), cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-M.jpg':null, info:bookInfo(d) };
     });
   }
   async function searchScreen(type, query){
@@ -1859,10 +2030,11 @@
     if(!f.work){ box.innerHTML=''; return; }
     const today=fmtDate(new Date());
     const seg=[['want','Merken'],['running','Angefangen'],['done','Beendet']].map(([v,t])=>'<button type="button" data-status="'+v+'" aria-pressed="'+(f.status===v)+'">'+t+'</button>').join('');
-    const dateField=(key,label)=>'<label class="field">'+label+'<input type="date" data-date-field="'+key+'" max="'+today+'" value="'+escapeHtml(f[key])+'"></label>';
+    const dateField=(key,label)=>'<label class="field">'+label+'<input type="date" data-form-field="'+key+'" max="'+today+'" value="'+escapeHtml(f[key])+'"></label>';
     box.innerHTML='<div class="segmented wide" role="group" aria-label="Status">'+seg+'</div>'+
       (f.status==='want'?'':'<div class="fieldrow">'+dateField('start',f.status==='done'?'Angefangen (freiwillig)':'Angefangen am')+(f.status==='done'?dateField('end','Beendet am'):'')+'</div>')+
       (f.status==='done'?'<p class="sheetlabel">Bewertung (freiwillig)</p><div class="picker ten" role="group" aria-label="Bewertung">'+Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" data-rating="'+n+'" aria-label="'+n+' von 10" aria-pressed="'+(f.rating===n)+'">'+n+'</button>').join('')+'</div>':'')+
+      (f.type==='book'?'<div class="fieldrow"><label class="field">Genre<select data-form-field="genre"><option value="">Offen</option>'+BOOK_GENRE_NAMES.map(g=>'<option'+(g===f.genre?' selected':'')+'>'+g+'</option>').join('')+'</select></label><label class="field">Seiten<input type="number" inputmode="numeric" min="1" max="20000" data-form-field="pages" value="'+escapeHtml(f.pages)+'"></label></div>':'')+
       '<p id="mediaError" class="autherror"></p>'+
       '<div class="formactions">'+(f.id?'<button type="button" class="btn btn-danger" onclick="armConfirm(this,\'Wirklich löschen?\',deleteMedia)">Löschen</button>':'')+'<button type="button" class="btn btn-primary" onclick="saveMedia()" style="color:var(--on-accent)">Speichern</button></div>';
   }
@@ -1876,7 +2048,7 @@
 
   document.getElementById('mediaQuery').addEventListener('input', ()=>queueMediaSearch(500));
   document.getElementById('mediaQuery').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
-  document.getElementById('mediaOverlay').addEventListener('input', e=>{ if(e.target.dataset.dateField) mediaForm[e.target.dataset.dateField]=e.target.value; });
+  document.getElementById('mediaOverlay').addEventListener('input', e=>{ if(e.target.dataset.formField) mediaForm[e.target.dataset.formField]=e.target.value; });
   document.getElementById('mediaOverlay').addEventListener('click', e=>{
     const btn=e.target.closest('button');
     if(!btn) return;
@@ -1885,6 +2057,7 @@
       mediaSearchNo++; clearTimeout(mediaSearchTimer);
       mediaForm.work=mediaResults[Number(btn.dataset.result)];
       const w=mediaForm.work;
+      mediaForm.pages=(w.info&&w.info.pages)||''; mediaForm.genre=(w.info&&w.info.genres&&w.info.genres[0])||'';
       document.getElementById('mediaResults').innerHTML='<div class="row">'+coverHtml({...w,type:mediaForm.type})+'<span class="grow">'+escapeHtml(w.title)+'<small>'+escapeHtml([w.year,w.by].filter(Boolean).join(', '))+'</small></span><i class="ph ph-check-circle"></i></div>';
       setMediaStatus(mediaForm.type==='movie' && mediaForm.status==='running' ? 'done' : mediaForm.status);
     }
@@ -1901,6 +2074,11 @@
     if((start && start>today) || (end && end>today)){ showFieldError('mediaError','Das Datum darf nicht in der Zukunft liegen.'); return; }
     if(start && end && start>end){ showFieldError('mediaError','Das Ende liegt vor dem Anfang.'); return; }
     const values={ status:f.status, start, end, rating:f.status==='done'?f.rating:null };
+    const known=f.work.info;
+    if(f.type==='book'){
+      const pages=Math.round(Number(f.pages))||null, old=known||{}, changed=pages!==(old.pages||null) || f.genre!==((old.genres||[])[0]||'');
+      if(known || changed) values.info={ ...old, pages:pages>0?pages:null, genres:f.genre?[f.genre]:[] };
+    } else if(known) values.info=known;
     const existing=f.id && state.media.find(m=>m.id===f.id);
     if(existing) Object.assign(existing, values);
     else state.media.push({ id:genId('m'), type:f.type, title:f.work.title, by:f.work.by, year:f.work.year, cover:f.work.cover, ref:f.work.ref, ...values });
@@ -1943,8 +2121,8 @@
   }
   function exportMediaCSV(){
     const status={ want:'Gemerkt', running:'Angefangen', done:'Beendet' };
-    const rows=[['Art','Titel','Von','Jahr','Status','Angefangen','Beendet','Bewertung'],
-      ...state.media.map(m=>[MEDIA_TYPES[m.type][0],m.title,m.by||'',m.year||'',status[m.status],m.start||'',m.end||'',m.rating||''])];
+    const rows=[['Art','Titel','Von','Jahr','Status','Angefangen','Beendet','Bewertung','Genre','Seiten','Minuten','Durchschnitt anderer'],
+      ...state.media.map(m=>[MEDIA_TYPES[m.type][0],m.title,m.by||'',m.year||'',status[m.status],m.start||'',m.end||'',m.rating||'',((m.info||{}).genres||[]).join(' / '),(m.info||{}).pages||'',(m.info||{}).minutes||'',(m.info||{}).average||''])];
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
     downloadFile('habit-tracker_medien_'+fmtDate(new Date())+'.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
     showToast('Tabelle exportiert.');
