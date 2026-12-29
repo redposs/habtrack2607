@@ -574,6 +574,18 @@
   </div>
 </div>
 
+<!-- Punkte geändert: ab wann? -->
+<div id="pointsChangeOverlay" class="overlay">
+  <div class="overlaycard" role="dialog" aria-modal="true" aria-labelledby="pointsChangeTitle">
+    <div class="overlayheader"><span id="pointsChangeTitle">Ab wann gelten die neuen Punkte?</span><button class="icon-btn" onclick="closePointsChange()" aria-label="Schlie&szlig;en"><i class="ph ph-x"></i></button></div>
+    <div id="pointsChangeList"></div>
+    <button class="btn btn-primary btn-block" id="pointsFromTodayBtn" style="margin-top:16px" onclick="applyPointsChange(false)">Nur ab heute</button>
+    <p class="hint">Fr&uuml;here Tage behalten ihren Score.</p>
+    <button class="btn btn-ghost btn-block" style="margin-top:12px" onclick="applyPointsChange(true)">Auch r&uuml;ckwirkend</button>
+    <p class="hint">Alle fr&uuml;heren Tage werden mit den neuen Punkten neu berechnet.</p>
+  </div>
+</div>
+
 <div id="toast" class="toast"><i class="ph ph-check-circle"></i><span id="toastMsg"></span></div>
 
 <script>
@@ -620,6 +632,13 @@
   function hasEntries(d){ const day=state.entries[d]; if(!day) return false; return Object.keys(day).length>0; }
   function shadeLevel(absScore){ if(absScore>=3) return 2; if(absScore===2) return 1; return 0; }
 
+  /* Punkte einer Option an einem Tag. pointsHistory enthält frühere Werte, aufsteigend sortiert:
+     { before:'2026-12-29', points:1 } heißt: an Tagen vor diesem Datum zählte die Option 1 Punkt. */
+  function pointsOn(opt, dateStr){
+    const past=(opt.pointsHistory||[]).find(p=>dateStr<p.before);
+    return past ? past.points : opt.points;
+  }
+
   function dayScore(dateStr, filter){
     const day = state.entries[dateStr]; if(!day) return 0;
     const catFilter = filter && filter.cat;
@@ -633,7 +652,7 @@
       if(catFilter && !catFilter.includes(cat)) continue;
       if(habitFilter && !habitFilter.includes(habitId)) continue;
       const opt = h.options.find(o=>o.id===optId); if(!opt) continue;
-      total += opt.points;
+      total += pointsOn(opt,dateStr);
     }
     return total;
   }
@@ -1018,7 +1037,7 @@
   function habitPoints(habit, dateStr){
     const day=state.entries[dateStr];
     const opt=day && habit.options.find(o=>o.id===day[habit.id]);
-    return opt ? opt.points : null;
+    return opt ? pointsOn(opt,dateStr) : null;
   }
 
   /* "Kein Alkohol" steht unter "Alkohol": der Habit-Name muss im Knopf nicht wiederholt werden. */
@@ -1129,7 +1148,8 @@
       const traceLabel='In diesen 7 Tagen '+points.filter(p=>p!==null).length+'-mal eingetragen, zusammen '+fmtDecimal(points.reduce((a,p)=>a+(p||0),0))+' Punkte';
       const options=h.options.map(o=>{
         const isSel=dayEntry[h.id]===o.id;
-        return '<button type="button" class="optbtn '+signClass(o.points)+(isSel?' selected':'')+'" data-key="opt-'+escapeHtml(h.id+'-'+o.id)+'" data-habit="'+escapeHtml(h.id)+'" data-option="'+escapeHtml(o.id)+'" aria-label="'+escapeHtml(h.name+': '+o.label+', '+fmtDecimal(o.points))+'" aria-pressed="'+isSel+'">'+escapeHtml(shortOptionLabel(o.label,h.name))+' <small>'+fmtDecimal(o.points)+'</small></button>';
+        const pts=pointsOn(o,dateStr);
+        return '<button type="button" class="optbtn '+signClass(pts)+(isSel?' selected':'')+'" data-key="opt-'+escapeHtml(h.id+'-'+o.id)+'" data-habit="'+escapeHtml(h.id)+'" data-option="'+escapeHtml(o.id)+'" aria-label="'+escapeHtml(h.name+': '+o.label+', '+fmtDecimal(pts))+'" aria-pressed="'+isSel+'">'+escapeHtml(shortOptionLabel(o.label,h.name))+' <small>'+fmtDecimal(pts)+'</small></button>';
       }).join('');
       return '<div class="habitrow"><div class="habitinfo"><h3>'+escapeHtml(h.name)+'</h3><div class="habittrace" role="img" aria-label="'+traceLabel+'">'+trace+'</div></div><div class="habitopts">'+options+'</div></div>';
     }).join('');
@@ -1754,7 +1774,7 @@
           const day=state.entries[d]; if(!day) return;
           const optId=day[h.id]; if(optId==null) return;
           const opt=h.options.find(o=>o.id===optId);
-          if(opt) total+=opt.points;
+          if(opt) total+=pointsOn(opt,d);
         });
         return total;
       });
@@ -2174,7 +2194,54 @@
     if(!name){ showToast('Bitte einen Namen eingeben.', 'danger'); return; }
     if(!options.length){ showToast('Mindestens eine Option nötig.', 'danger'); return; }
     if(editingHabitId){
-      const h=habitById(editingHabitId);
+      const old=habitById(editingHabitId);
+      const changed=[];
+      options.forEach(o=>{
+        const prev=old.options.find(x=>x.id===o.id);
+        if(!prev) return;
+        if(prev.pointsHistory) o.pointsHistory=prev.pointsHistory;
+        if(prev.points!==o.points && optionUsedBeforeToday(old.id,o.id)) changed.push({option:o, from:prev.points});
+      });
+      if(changed.length){ askPointsChange({habitId:old.id, name, category, options, changed}); return; }
+    }
+    commitHabit(editingHabitId, name, category, options);
+  }
+
+  function optionUsedBeforeToday(habitId, optId){
+    const today=fmtDate(new Date());
+    return Object.keys(state.entries).some(d=>d<today && state.entries[d][habitId]===optId);
+  }
+
+  let pendingPointsChange = null;
+  function askPointsChange(change){
+    pendingPointsChange=change;
+    document.getElementById('pointsChangeList').innerHTML=change.changed.map(c=>
+      '<div class="managerow"><span>'+escapeHtml(c.option.label)+'</span><strong>'+fmtDecimal(c.from)+' → '+fmtDecimal(c.option.points)+'</strong></div>'
+    ).join('');
+    document.getElementById('pointsChangeOverlay').classList.add('open');
+    document.getElementById('pointsFromTodayBtn').focus();
+  }
+  function closePointsChange(){
+    document.getElementById('pointsChangeOverlay').classList.remove('open');
+    pendingPointsChange=null;
+  }
+  function applyPointsChange(retroactive){
+    const change=pendingPointsChange;
+    if(!change) return;
+    const today=fmtDate(new Date());
+    change.changed.forEach(({option,from})=>{
+      if(retroactive){ delete option.pointsHistory; return; }
+      const history=option.pointsHistory||[];
+      // Zweite Änderung am selben Tag: der Wert für frühere Tage steht schon fest.
+      if(!history.some(p=>p.before===today)) option.pointsHistory=[...history,{before:today, points:from}];
+    });
+    closePointsChange();
+    commitHabit(change.habitId, change.name, change.category, change.options);
+  }
+
+  function commitHabit(habitId, name, category, options){
+    if(habitId){
+      const h=habitById(habitId);
       h.name=name; h.category=category; h.options=options;
     } else {
       state.habits.push({id:genId('h'), name, category, options});
@@ -2228,7 +2295,7 @@
         if(cat && !cat.includes(category)) return;
         if(habitFil && !habitFil.includes(habitId)) return;
         const opt=h.options.find(o=>o.id===optId); if(!opt) return;
-        rows.push([d,h.name,category,opt.label,opt.points]);
+        rows.push([d,h.name,category,opt.label,pointsOn(opt,d)]);
       });
     });
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
