@@ -113,16 +113,21 @@
   .rbperiod h2{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
   .rbperiod p{margin:1px 0 0;font-size:14px;color:var(--ink-muted);}
   .rbperiod .iconbtn{margin:0;font-size:20px;} .rbperiod .iconbtn:disabled{opacity:.3;cursor:default;}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .rbtiles{display:flex;gap:10px;}
   .rbtile{flex:1;min-width:0;padding:12px 16px;border:none;border-radius:var(--radius-xl);background:var(--panel);text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
   .rbtile b{display:block;font-size:34px;line-height:1.15;font-weight:var(--weight-semibold);letter-spacing:-1px;}
   .rbtile small{display:block;font-size:13px;line-height:18px;font-weight:var(--weight-normal);color:var(--ink-muted);}
   .rbtile[aria-pressed=true]{background:var(--score-3);color:#fff !important;} .rbtile[aria-pressed=true] small{color:oklch(92% .035 255);}
+  .delta{display:inline-block;margin:2px 4px 0 0;padding:1px 8px;border-radius:var(--radius-pill);font-weight:var(--weight-semibold);background:var(--panel-2);color:var(--ink);}
+  .delta.up{background:var(--score-1);color:oklch(38% .16 258);} .delta.down{background:oklch(90% .06 50);color:oklch(45% .15 38);}
+  .rbtile[aria-pressed=true] .delta{background:#fff;}
   .rbchart{padding:12px 16px 10px;}
   .rbkey{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;min-height:44px;font-size:13px;line-height:18px;color:var(--ink-muted);}
   .rbkey i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;}
   .rbkey .textbtn{margin:0 -10px 0 auto;font-size:14px;}
   .rbchart svg{display:block;overflow:visible;width:100%;cursor:pointer;touch-action:pan-y;}
+  .rbchart .weekend{fill:oklch(91.5% .012 255);}
   .rbchart text{font-size:12px;fill:var(--ink-muted);}
   .rbchart h3{margin:0;font-size:16px;font-weight:var(--weight-semibold);}
 
@@ -1290,6 +1295,7 @@
     const cur=periodData(rb.period,rb.anchor);
     let prev=rb.period==='all' ? null : periodData(rb.period,stepAnchor(rb.period,rb.anchor,-1));
     if(prev && rb.period==='week') prev.name='Woche davor';
+    const versus=!prev?'':rb.period==='week'?'zur Vorwoche':'zu '+(rb.period==='month'?stepAnchor(rb.period,rb.anchor,-1).toLocaleDateString('de-DE',{month:'short'}):prev.name);
     document.querySelectorAll('#screen-rueckblick [data-period]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.period===rb.period));
     document.querySelectorAll('#screen-rueckblick [data-metric]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.metric===rb.metric));
     document.getElementById('rbTitle').textContent=cur.name;
@@ -1299,7 +1305,10 @@
     const show=(id,key,fmt)=>{
       const v=meanOf(cur[key]), p=prev&&meanOf(prev[key]);
       document.getElementById(id).textContent=v===null?'–':fmt(v);
-      document.getElementById(id+'Prev').textContent=prev&&p!==null ? prev.name+': '+fmt(p) : 'Schnitt pro Tag';
+      const small=document.getElementById(id+'Prev');
+      if(v===null||!prev||p===null){ small.textContent='Schnitt pro Tag'; return; }
+      const diff=round1(v-p), cls=diff>0?'up':diff<0?'down':'';
+      small.innerHTML='<span class="delta '+cls+'" title="'+prev.name+': '+fmt(p)+'"><span aria-hidden="true">'+(diff>0?'▲ ':diff<0?'▼ ':'±')+'</span>'+String(Math.abs(diff)).replace('.',',')+'<span class="sr">'+(diff>0?' höher':diff<0?' niedriger':'')+'</span></span>'+versus;
     };
     const fmtHappy=v=>String(round1(v)).replace('.',',');
     show('rbScore','scores',fmtDecimal);
@@ -1310,7 +1319,10 @@
   function renderRueckblickChart(cur, prev, fmtHappy){
     const box=document.getElementById('rbChart');
     const isScore=rb.metric==='score', key=isScore?'scores':'happiness';
-    const title='<h3>'+(isScore?'Gesammelte Punkte':'Happiness im Verlauf')+'</h3>';
+    /* Happiness ist immer positiv, eine reine Summe stiege also auch in schlechten Phasen.
+       Gesammelt wird deshalb der Abstand zum Schnitt des Zeitraums davor. */
+    const ref=!isScore && prev && prev.happiness.filter(v=>v!==null).length>=3 ? meanOf(prev.happiness) : null;
+    const title='<h3>'+(isScore?'Gesammelte Punkte':ref===null?'Happiness im Verlauf':'Happiness gegenüber '+(rb.period==='week'?'der Vorwoche':prev.name))+'</h3>';
     if(!cur[key].some(v=>v!==null)){ rb.selected=null; box.innerHTML=title+'<p class="emptytext">Keine Einträge in diesem Zeitraum.</p>'; return; }
     if(prev && !prev[key].some(v=>v!==null)) prev=null;
     const W=Math.max(200,box.clientWidth-32), days=Math.max(cur.length,prev?prev.length:0);
@@ -1321,7 +1333,21 @@
     const line=(pts,color,w)=>'<path d="'+path(pts)+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"/>';
     const grid=(y,t)=>'<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--panel-2)"/><text x="'+W+'" y="'+(y-4)+'" text-anchor="end">'+t+'</text>';
     const color=isScore?'var(--score-3)':'oklch(72% .15 80)', light=isScore?'var(--score-1)':'oklch(88% .07 88)';
+    const windowDays=cur.length<=31?7:30;
     let body='', H;
+    if(unit==='day') cur.dates.concat(getRangeDates(fmtDate(addDays(parseDate(cur.start),cur.dates.length)),fmtDate(addDays(parseDate(cur.start),cur.length-1)))).forEach((d,i)=>{
+      const wd=parseDate(d).getDay();
+      if(wd===6||wd===0&&i===0){ const n=wd===6&&i+1<cur.length?2:1; body+='<rect class="weekend" x="'+(i/days*W).toFixed(1)+'" width="'+(n/days*W).toFixed(1)+'" y="0" height="@H" rx="4"/>'; }
+    });
+    const drawBars=(up,down,colorOf)=>{
+      const scale=66/Math.max(3,up+down), zero=140+up*scale;
+      buckets.forEach(b=>{
+        if(b.value===null) return;
+        const w=Math.min(28,Math.max(1.5,(b.to-b.from+1)/days*W*.76)), h=Math.max(2,Math.abs(b.value)*scale);
+        body+='<rect x="'+(mid(b)-w/2).toFixed(1)+'" width="'+w.toFixed(1)+'" rx="'+Math.min(3,w/3).toFixed(1)+'" y="'+(b.value>0?zero-h:zero).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+colorOf(b.value)+'"/>';
+      });
+      H=140+Math.max((up+down)*scale,10)+22;
+    };
     if(isScore){
       const sums=[0,...cur.total,...(prev?prev.total:[])], hi=Math.max(1,...sums), lo=Math.min(0,...sums);
       const y=v=>18+(hi-v)/(hi-lo)*104, last=cur.total.length-1, tick=hi>=1?niceTick(hi):0;
@@ -1331,37 +1357,43 @@
       if(prev) body+=line(prev.total.map((v,i)=>[x(i),y(v)]),light,2.5);
       body+=line(cur.total.map((v,i)=>[x(i),y(v)]),color,3)+'<circle cx="'+x(last)+'" cy="'+y(cur.total[last])+'" r="5" fill="'+color+'" stroke="#fff" stroke-width="2"/>';
       const vals=buckets.map(b=>b.value).filter(v=>v!==null), up=Math.max(0,...vals), down=Math.max(0,...vals.map(v=>-v));
-      const scale=66/Math.max(3,up+down), zero=140+up*scale;
-      buckets.forEach(b=>{
-        if(b.value===null) return;
-        const w=Math.min(28,Math.max(1.5,(b.to-b.from+1)/days*W*.76)), h=Math.max(2,Math.abs(b.value)*scale);
-        body+='<rect x="'+(mid(b)-w/2).toFixed(1)+'" width="'+w.toFixed(1)+'" rx="'+Math.min(3,w/3).toFixed(1)+'" y="'+(b.value>0?zero-h:zero).toFixed(1)+'" height="'+h.toFixed(1)+'" fill="'+(b.value<0?'var(--score-neg-2)':b.value===0?'var(--ink-muted)':'var(--score-2)')+'"/>';
-      });
-      H=140+Math.max(up*scale+down*scale,10)+22;
+      drawBars(up,down,v=>v<0?'var(--score-neg-2)':v===0?'var(--ink-muted)':'var(--score-2)');
     } else {
-      const y=v=>140-v*12;
-      body+=grid(140,'0')+grid(80,'5')+grid(20,'10');
-      const pts=(bs)=>bs.filter(b=>b.value!==null).map(b=>[mid(b),y(b.value)]);
-      if(prev) body+=line(pts(bucketize(prev,prev.happiness,unit)),light,2.5);
-      const own=pts(buckets);
-      body+=line(own,color,3)+own.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="'+color+'"/>').join('');
-      H=162;
+      let pts;
+      if(ref!==null){
+        let sum=0;
+        const gaps=cur.happiness.map(v=>sum+=v===null?0:v-ref), hi=Math.max(0,...gaps), lo=Math.min(0,...gaps);
+        const span=Math.max(10,hi-lo), y=v=>18+((hi+lo+span)/2-v)/span*104;
+        body+=line([[0,y(0)],[W,y(0)]],light,2.5);
+        pts=gaps.map((v,i)=>[x(i),y(v)]);
+      } else {
+        const y=v=>126-v*10.8;
+        body+=grid(y(0),'0')+grid(y(5),'5')+grid(y(10),'10');
+        pts=cur.happiness.map((_,i)=>[i,meanOf(cur.happiness.slice(Math.max(0,i-windowDays+1),i+1))]).filter(p=>p[1]!==null).map(p=>[x(p[0]),y(p[1])]);
+      }
+      const end=pts[pts.length-1];
+      body+=line(pts,color,3)+'<circle cx="'+end[0]+'" cy="'+end[1]+'" r="5" fill="'+color+'" stroke="#fff" stroke-width="2"/>';
+      drawBars(10,0,()=>'var(--happy)');
     }
     axisTicks(cur).forEach(([i,t])=>{ const w=t.length*3.5; body+='<text x="'+Math.min(W-w,Math.max(w,x(i))).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle">'+t+'</text>'; });
     const per=unit==='day'?'Tag':unit==='week'?'Woche':'Monat';
     const sumOf=d=>d.total.length?fmtDecimal(d.total[d.total.length-1]):'0';
-    let info='<span><i style="background:'+color+'"></i>'+cur.name+(isScore?' '+sumOf(cur):'')+'</span>'+(prev?'<span><i style="background:'+light+'"></i>'+prev.name+(isScore?' '+sumOf(prev):'')+'</span>':'');
-    if(isScore) info+='<span>'+(unit==='day'?'Balken: Score pro Tag':'Balken: Schnitt je '+per)+'</span>';
-    else if(unit!=='day') info+='<span>Schnitt je '+per+'</span>';
+    const swatch=(c,t)=>'<span><i style="background:'+c+'"></i>'+t+'</span>';
+    let info;
+    if(isScore) info=swatch(color,cur.name+' '+sumOf(cur))+(prev?swatch(light,prev.name+' '+sumOf(prev)):'');
+    else if(ref!==null) info=swatch(color,cur.name)+swatch(light,'Schnitt '+(rb.period==='week'?'Vorwoche':prev.name)+' '+fmtHappy(ref));
+    else info=swatch(color,'Schnitt aus '+windowDays+' Tagen');
+    info+='<span>Balken: '+(unit==='day'?(isScore?'Score':'Happiness')+' pro Tag':'Schnitt je '+per)+'</span>';
     const sel=rb.selected===null?null:buckets.find(b=>rb.selected>=b.from&&rb.selected<=b.to);
     if(sel){
       const d=cur.dates[sel.from], fmt=isScore?fmtDecimal:fmtHappy;
       const label=unit==='day'?parseDate(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'}):unit==='week'?'Woche ab '+shortLabel(d):parseDate(d).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
       const value=sel.value===null?'kein Eintrag':(unit==='day'?(isScore?'Score ':'Happiness '):'Schnitt ')+fmt(sel.value);
       info='<span style="color:var(--ink)"><b style="font-weight:600">'+label+'</b> '+value+(isScore?', gesammelt '+fmtDecimal(cur.total[sel.to]):'')+'</span>'+(unit==='day'?'<button type="button" class="textbtn" data-open="'+d+'">Öffnen</button>':'');
-      body='<rect x="'+(sel.from/days*W).toFixed(1)+'" width="'+((sel.to-sel.from+1)/days*W).toFixed(1)+'" y="0" height="'+(H-18)+'" rx="3" fill="var(--panel-2)"/>'+body;
+      body=body.replace(/(<rect class="weekend"[^>]*>)*/,'$&'+'<rect x="'+(sel.from/days*W).toFixed(1)+'" width="'+((sel.to-sel.from+1)/days*W).toFixed(1)+'" y="0" height="'+(H-18)+'" rx="3" fill="oklch(86% .04 255)" fill-opacity=".8"/>');
     }
     const aria=(isScore?'Gesammelte Punkte und Score':'Happiness')+' für '+cur.name+(isScore?', zusammen '+sumOf(cur):'');
+    body=body.replace(/@H/g,H-18);
     box.innerHTML=title+'<div class="rbkey" aria-live="polite">'+info+'</div><svg role="img" aria-label="'+aria+'" height="'+H.toFixed(0)+'" viewBox="0 0 '+W+' '+H.toFixed(0)+'" data-days="'+days+'" data-last="'+(cur.dates.length-1)+'">'+body+'</svg>';
   }
 
