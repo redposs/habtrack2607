@@ -170,8 +170,8 @@
   .daybar .day{border-radius:var(--radius-md);padding:4px 0;line-height:16px;}
   .daybar.selected .day{background:var(--ink);color:var(--on-accent);font-weight:var(--weight-semibold);}
   /* Drei Bereiche mit eigener Form: Balken für den Score, Felder für Habits, Kreise für Happiness */
-  #screen-heute .panel{margin:0 calc(-1*var(--space-4));padding:22px 20px 14px;border-top:1px solid var(--rule);border-radius:0;background:none;}
-  #screen-heute .scorecard{padding-top:0;padding-bottom:8px;border-top:none;}
+  #screen-heute .trendpanel,#screen-heute .weekpanel{margin-top:var(--space-2);}
+  .weekpanel{padding-bottom:16px;}
   .weekpanel .panelhead .textbtn{margin:-10px -10px -10px 0;font-size:14px;}
   .weekcols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;}
   .weeknames{margin-top:8px;text-align:center;font-size:13px;line-height:16px;color:var(--ink-muted);}
@@ -180,10 +180,10 @@
   .habitrow h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:var(--text-base);line-height:1.3;font-weight:var(--weight-semibold);}
   .habitrow h3 span{overflow-wrap:anywhere;min-width:0;}
   .habitrow h3 small,.panelhead .avg{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);white-space:nowrap;}
-  .cell{height:44px;min-width:0;padding:0;border:none;border-radius:var(--radius-md);background:var(--panel);font-size:14px;font-weight:var(--weight-semibold);}
+  .cell{height:44px;min-width:0;padding:0;border:none;border-radius:var(--radius-md);background:var(--pill);font-size:14px;font-weight:var(--weight-semibold);}
   .cell.pos{background:var(--score-0);color:var(--score-3) !important;} .cell.pos.strong{background:var(--score-1);}
   .cell.neg{background:var(--score-neg-0);color:var(--score-neg-text) !important;} .cell.neg.strong{background:var(--score-neg-1);color:var(--ink) !important;}
-  .cell.selected{box-shadow:inset 0 0 0 1.5px var(--neutral);} .cell.selected.none{background:var(--page);}
+  .cell.selected{box-shadow:inset 0 0 0 1.5px var(--neutral);}
   .cell.selected.pos{box-shadow:inset 0 0 0 1.5px var(--score-3);} .cell.selected.neg{box-shadow:inset 0 0 0 1.5px var(--score-neg-text);}
   .cell[aria-expanded=true]{box-shadow:inset 0 0 0 2.5px var(--ink) !important;}
   .happycell{justify-self:center;width:100%;max-width:44px;height:auto;aspect-ratio:1;border-radius:50%;}
