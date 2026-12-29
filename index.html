@@ -234,6 +234,18 @@
   </div>
 </div>
 
+<!-- LADEN / LADEFEHLER -->
+<div id="loadScreen" class="authscreen hidden">
+  <div class="authcard">
+    <div class="wordmark">Habit Score</div>
+    <p id="loadMessage" class="hint" style="margin-top:0;text-align:center"></p>
+    <div id="loadErrorActions" style="display:none">
+      <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="showApp()">Erneut versuchen</button>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" onclick="handleLogout()">Abmelden</button>
+    </div>
+  </div>
+</div>
+
 <button class="accountbtn" id="accountBtn" onclick="openAccountOverlay()" aria-label="Konto" style="display:none"><i class="ph ph-user-circle" style="font-size:20px"></i></button>
 
 <div class="app" id="appRoot" style="display:none">
@@ -491,6 +503,7 @@
   const SUPABASE_KEY = 'sb_publishable_5k1ZIjkP2uTQBlGEtqNGZA_cWqYk8St';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   let currentUser = null;
+  let loadedUserId = null; // Nutzer, dessen Daten erfolgreich geladen wurden. Ohne Laden wird nie gespeichert.
 
   let state = { habits: [], entries: {} };
   let currentDate = new Date();
@@ -639,16 +652,19 @@
   }
 
   async function loadState(){
+    const userId = currentUser.id;
     try{
-      const { data, error } = await sb.from('app_state').select('data').eq('user_id', currentUser.id).maybeSingle();
+      const { data, error } = await sb.from('app_state').select('data').eq('user_id', userId).maybeSingle();
       if(error) throw error;
+      if(!currentUser || currentUser.id!==userId) return false;
       state = (data && data.data) ? data.data : seedState();
       if(!state.happiness) state.happiness={};
+      loadedUserId = userId;
       if(!data){ await saveState(); }
+      return true;
     }catch(e){
-      state = seedState();
       console.error('Laden fehlgeschlagen', e);
-      showToast('Laden fehlgeschlagen. Bitte Seite neu laden.', 'danger');
+      return false;
     }
   }
 
@@ -658,7 +674,7 @@
   }
 
   async function saveState(){
-    if(!currentUser) return;
+    if(!currentUser || loadedUserId!==currentUser.id) return;
     try{
       const { error } = await sb.from('app_state').upsert({ user_id: currentUser.id, data: state, updated_at: new Date().toISOString() });
       if(error) throw error;
@@ -745,12 +761,33 @@
     sb.auth.signOut();
   }
 
+  function setAppVisible(visible){
+    ['appRoot','bottomNav','accountBtn'].forEach(id=>{ document.getElementById(id).style.display = visible ? '' : 'none'; });
+  }
+  function showLoadScreen(msg, isError){
+    document.getElementById('loadMessage').textContent = msg;
+    document.getElementById('loadErrorActions').style.display = isError ? '' : 'none';
+    document.getElementById('loadScreen').classList.remove('hidden');
+  }
+  function hideLoadScreen(){ document.getElementById('loadScreen').classList.add('hidden'); }
+
   async function showApp(){
+    const userId = currentUser.id;
     document.getElementById('authScreen').classList.add('hidden');
-    document.getElementById('appRoot').style.display='';
-    document.getElementById('bottomNav').style.display='';
-    document.getElementById('accountBtn').style.display='';
+    if(loadedUserId!==userId){
+      setAppVisible(false);
+      showLoadScreen('Daten werden geladen …', false);
+    }
     await loadState();
+    if(!currentUser || currentUser.id!==userId) return;
+    if(loadedUserId!==userId){
+      showLoadScreen('Deine Daten konnten nicht geladen werden. Es wurde nichts verändert. Bitte prüfe deine Verbindung und versuche es erneut.', true);
+      return;
+    }
+    hideLoadScreen();
+    // Während des Ladens kann der Passwort-Reset-Bildschirm geöffnet worden sein.
+    if(!document.getElementById('authScreen').classList.contains('hidden')) return;
+    setAppVisible(true);
     document.getElementById('datePicker').value=fmtDate(currentDate);
     document.getElementById('rangeEnd').value=fmtDate(new Date());
     document.getElementById('rangeStart').value=fmtDate(addDays(new Date(),-29));
@@ -758,20 +795,20 @@
   }
 
   function showAuthScreen(){
+    clearTimeout(saveTimer);
+    loadedUserId=null;
+    hideLoadScreen();
     document.getElementById('authScreen').classList.remove('hidden');
-    document.getElementById('appRoot').style.display='none';
-    document.getElementById('bottomNav').style.display='none';
-    document.getElementById('accountBtn').style.display='none';
+    setAppVisible(false);
     showLoginForm();
   }
 
   sb.auth.onAuthStateChange((event, session)=>{
     if(event === 'PASSWORD_RECOVERY'){
       currentUser = session.user;
+      hideLoadScreen();
       document.getElementById('authScreen').classList.remove('hidden');
-      document.getElementById('appRoot').style.display='none';
-      document.getElementById('bottomNav').style.display='none';
-      document.getElementById('accountBtn').style.display='none';
+      setAppVisible(false);
       showRecoveryForm();
       return;
     }
