@@ -196,6 +196,36 @@
   .picker.ten{flex-wrap:nowrap;} .picker.ten button{flex:1 1 0;padding:0;}
   .steparrows{display:flex;margin-left:auto;} .steparrows .iconbtn{width:32px;margin:0;font-size:18px;} .steparrows .iconbtn:disabled{opacity:.3;cursor:default;}
 
+  /* ---------- Bücher, Filme, Serien ---------- */
+  #screen-medien{color:var(--ink);display:flex;flex-direction:column;gap:var(--space-3);}
+  #screen-medien button,#mediaOverlay button{font-family:inherit;color:inherit;cursor:pointer;}
+  #screen-medien button:focus-visible{outline:2px solid var(--score-3);outline-offset:2px;}
+  .mediapanel .panelhead .textbtn{margin:-10px -10px -10px 0;font-size:14px;}
+  .mediapanel .panelhead .avg{font-size:13px;font-weight:var(--weight-regular);color:var(--ink-muted);}
+  .mediapanel .emptytext{margin:6px 0 0;padding:0;text-align:left;font-size:14px;line-height:1.45;}
+  .mediarow{display:flex;align-items:center;gap:12px;padding:10px 0;}
+  .mediarow + .mediarow{border-top:1px solid var(--hairline);}
+  .mediarow:last-child{padding-bottom:0;}
+  .mediarow .open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:none;background:none;text-align:left;font-size:var(--text-base);line-height:1.3;font-weight:var(--weight-semibold);}
+  .mediarow .grow{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .mediarow small{display:block;font-size:13px;line-height:18px;font-weight:var(--weight-regular);color:var(--ink-muted);}
+  .mediarow .done{flex:none;height:44px;padding:0 14px;border:none;border-radius:var(--radius-pill);background:var(--pill);font-size:14px;font-weight:var(--weight-semibold);color:var(--score-3) !important;}
+  .mediarow .rate{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:var(--weight-semibold);background:color-mix(in oklch,var(--happy) calc(var(--v)*10%),var(--happy-1));}
+  .cov{position:relative;flex:none;display:flex;align-items:flex-end;width:44px;aspect-ratio:2/3;padding:4px;border-radius:6px;overflow:hidden;background:var(--score-3);color:var(--on-accent);font-size:8px;line-height:1.15;font-weight:var(--weight-semibold);text-align:left;hyphens:auto;overflow-wrap:anywhere;}
+  .cov.movie{background:oklch(45% .1 310);} .cov.tv{background:oklch(45% .08 200);}
+  .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .covgrid{display:grid;align-items:start;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;margin-top:12px;}
+  .covgrid button{min-width:0;padding:0;border:none;background:none;text-align:left;font-size:13px;line-height:18px;color:var(--ink-muted) !important;}
+  .covgrid .cov{width:100%;padding:6px;font-size:11px;margin-bottom:4px;}
+  .covgrid b{color:var(--ink);font-weight:var(--weight-semibold);}
+  .rbmedia{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:none;text-align:left;font-size:var(--text-base);font-weight:var(--weight-semibold);}
+  .rbmedia .ph{color:var(--ink-muted);}
+  #mediaResults .row .ph-check-circle{color:var(--score-3);font-size:24px;}
+  #mediaResults .hint{margin:12px 0;}
+  #mediaOverlay .picker{margin-top:0;}
+  .fieldrow{display:flex;gap:8px;} .fieldrow .field{flex:1;min-width:0;}
+  .credits{display:flex;align-items:center;gap:10px;} .credits svg{flex:none;width:34px;height:34px;fill:#01b4e4;}
+
   /* ---------- Menüs ---------- */
   .overlay{position:fixed;inset:0;background:oklch(20% .04 262 / .4);display:none;align-items:flex-end;justify-content:center;z-index:50;}
   .overlay.open{display:flex;}
@@ -360,6 +390,11 @@
       <div class="panelhead"><h2>Happiness</h2><span class="avg" id="happinessValue"></span></div>
       <div id="happinessWeek"></div>
     </section>
+
+    <section class="panel weekpanel mediapanel">
+      <div class="panelhead"><h2>B&uuml;cher und Filme</h2><button type="button" class="textbtn" onclick="openMediaSheet(null,fmtDate(currentDate))">Hinzuf&uuml;gen</button></div>
+      <div id="mediaToday"></div>
+    </section>
   </div>
 
   <!-- RUECKBLICK -->
@@ -387,6 +422,7 @@
     </div>
     <section class="panel rbchart" id="rbChart"></section>
     <section class="panel rbhabits" id="rbHabits" aria-label="Tag f&uuml;r Tag"></section>
+    <button type="button" class="panel rbmedia" id="rbMedia" onclick="setTab('medien')"></button>
   </div>
 
   <!-- MUSTER -->
@@ -412,12 +448,28 @@
     <section class="panel mspanel" id="msScore"></section>
   </div>
 
+  <!-- MEDIEN -->
+  <div id="screen-medien" class="screen" style="display:none">
+    <header class="dayhead" style="align-items:center">
+      <h1>Medien</h1>
+      <button class="iconbtn" onclick="openAccountOverlay()" aria-label="Konto"><i class="ph ph-user-circle"></i></button>
+    </header>
+    <div class="segmented wide" role="group" aria-label="Art">
+      <button type="button" data-filter="all">Alle</button>
+      <button type="button" data-filter="book">B&uuml;cher</button>
+      <button type="button" data-filter="movie">Filme</button>
+      <button type="button" data-filter="tv">Serien</button>
+    </div>
+    <div id="mediaLists" style="display:contents"></div>
+  </div>
+
 </div>
 
 <nav class="bottomnav" id="bottomNav" style="display:none" aria-label="Seiten"><div class="navbar">
   <button id="tab-heute" class="navbtn active" onclick="setTab('heute')"><i class="ph ph-check-circle"></i> Heute</button>
   <button id="tab-rueckblick" class="navbtn" onclick="setTab('rueckblick')"><i class="ph ph-chart-line-up"></i> R&uuml;ckblick</button>
   <button id="tab-muster" class="navbtn" onclick="setTab('muster')"><i class="ph ph-chart-bar"></i> Muster</button>
+  <button id="tab-medien" class="navbtn" onclick="setTab('medien')"><i class="ph ph-books"></i> Medien</button>
 </div></nav>
 
 <!-- Konto Overlay -->
@@ -433,9 +485,12 @@
     <p class="sheetlabel">Deine Daten</p>
     <div class="rows">
       <button class="row" onclick="exportCSV()"><i class="ph ph-table"></i><span class="grow">Als Tabelle exportieren<small>CSV mit allen Eintr&auml;gen und Happiness</small></span><i class="ph ph-download-simple end"></i></button>
+      <button class="row" onclick="exportMediaCSV()"><i class="ph ph-books"></i><span class="grow">B&uuml;cher und Filme exportieren<small>CSV mit Daten und Bewertungen</small></span><i class="ph ph-download-simple end"></i></button>
       <button class="row" onclick="exportJSON()"><i class="ph ph-database"></i><span class="grow">Backup herunterladen<small>JSON mit allen Daten</small></span><i class="ph ph-download-simple end"></i></button>
-      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt alle Habits und Eintr&auml;ge endg&uuml;ltig</small></span></button>
+      <button class="row danger" onclick="armConfirm(this,'Wirklich alles l\u00f6schen? Nochmal tippen.',resetAllData)"><i class="ph ph-trash"></i><span class="grow">Alle Daten l&ouml;schen<small>Entfernt Habits, Eintr&auml;ge und Medien endg&uuml;ltig</small></span></button>
     </div>
+    <p class="sheetlabel">Quellen</p>
+    <div class="credits"><svg viewBox="0 0 24 24" role="img" aria-label="TMDB"><path d="M6.62 12a2.291 2.291 0 0 1 2.292-2.295h-.013A2.291 2.291 0 0 1 11.189 12a2.291 2.291 0 0 1-2.29 2.291h.013A2.291 2.291 0 0 1 6.62 12zm10.72-4.062h4.266a2.291 2.291 0 0 0 2.29-2.291 2.291 2.291 0 0 0-2.29-2.296H17.34a2.291 2.291 0 0 0-2.291 2.296 2.291 2.291 0 0 0 2.29 2.29zM2.688 20.645h8.285a2.291 2.291 0 0 0 2.291-2.292 2.291 2.291 0 0 0-2.29-2.295H2.687a2.291 2.291 0 0 0-2.291 2.295 2.291 2.291 0 0 0 2.29 2.292zm10.881-6.354h.81l1.894-4.586H15.19l-1.154 3.008h-.013l-1.135-3.008h-1.154zm4.208 0h1.011V9.705h-1.011zm2.878 0h3.235v-.93h-2.223v-.933h1.99v-.934h-1.99v-.855h2.107v-.934h-3.112zM1.31 7.941h1.01V4.247h1.31v-.895H0v.895h1.31zm3.747 0h1.011V5.959h1.958v1.984h1.011v-4.59h-1.01v1.711H6.061V3.351H5.057zm5.348 0h3.242v-.933H11.41v-.934h1.99v-.933h-1.99v-.856h2.107v-.934h-3.112zM.162 14.296h1.005v-3.52h.013l1.167 3.52h.765l1.206-3.52h.013v3.52h1.011v-4.59H3.82L2.755 12.7h-.013L1.686 9.705H.156zm14.534 6.353h1.641a3.188 3.188 0 0 0 .98-.149 2.531 2.531 0 0 0 .824-.437 2.123 2.123 0 0 0 .567-.713 2.193 2.193 0 0 0 .223-.983 2.399 2.399 0 0 0-.218-1.07 1.958 1.958 0 0 0-.586-.716 2.405 2.405 0 0 0-.873-.392 4.349 4.349 0 0 0-1.046-.13h-1.519zm1.013-3.656h.596a2.26 2.26 0 0 1 .606.08 1.514 1.514 0 0 1 .503.244 1.167 1.167 0 0 1 .34.412 1.28 1.28 0 0 1 .13.587 1.546 1.546 0 0 1-.13.658 1.127 1.127 0 0 1-.347.433 1.41 1.41 0 0 1-.518.238 2.797 2.797 0 0 1-.649.07h-.538zm4.686 3.656h1.88a2.997 2.997 0 0 0 .613-.064 1.735 1.735 0 0 0 .554-.214 1.221 1.221 0 0 0 .402-.39 1.105 1.105 0 0 0 .155-.606 1.188 1.188 0 0 0-.071-.415 1.01 1.01 0 0 0-.204-.34 1.087 1.087 0 0 0-.317-.24 1.297 1.297 0 0 0-.413-.13v-.012a1.203 1.203 0 0 0 .575-.366.962.962 0 0 0 .216-.648 1.081 1.081 0 0 0-.149-.603 1.022 1.022 0 0 0-.389-.354 1.673 1.673 0 0 0-.54-.169 4.463 4.463 0 0 0-.6-.041h-1.712zm1.011-3.734h.687a1.4 1.4 0 0 1 .24.022.748.748 0 0 1 .22.075.432.432 0 0 1 .16.147.418.418 0 0 1 .061.236.47.47 0 0 1-.055.233.433.433 0 0 1-.146.156.62.62 0 0 1-.204.084 1.058 1.058 0 0 1-.23.026h-.745zm0 1.835h.765a1.96 1.96 0 0 1 .266.02 1.015 1.015 0 0 1 .26.07.519.519 0 0 1 .204.152.406.406 0 0 1 .08.26.481.481 0 0 1-.06.253.519.519 0 0 1-.16.168.62.62 0 0 1-.217.09 1.155 1.155 0 0 1-.237.027H21.4z"/></svg><p class="hint" style="margin:0">Filme und Serien: This product uses the TMDB API but is not endorsed or certified by TMDB. B&uuml;cher: Open Library.</p></div>
   </div>
 </div>
 
@@ -473,6 +528,21 @@
       <button class="btn btn-danger" id="deleteHabitBtn" style="display:none" onclick="armConfirm(this,'Wirklich l&ouml;schen?',deleteHabit)">L&ouml;schen</button>
       <button class="btn btn-primary" onclick="saveHabit()">Speichern</button>
     </div>
+  </div>
+</div>
+
+<!-- Buch, Film oder Serie: hinzufügen und bearbeiten -->
+<div id="mediaOverlay" class="overlay">
+  <div class="overlaycard" role="dialog" aria-modal="true" aria-labelledby="mediaFormTitle">
+    <div class="sheethead"><h2 id="mediaFormTitle"></h2><button class="iconbtn" onclick="closeMediaSheet()" aria-label="Schlie&szlig;en"><i class="ph ph-x"></i></button></div>
+    <div class="segmented wide" id="mediaTypes" role="group" aria-label="Art">
+      <button type="button" data-type="book">Buch</button>
+      <button type="button" data-type="movie">Film</button>
+      <button type="button" data-type="tv">Serie</button>
+    </div>
+    <label class="field" id="mediaSearchField"><span class="sr">Titel suchen</span><input id="mediaQuery" type="search" enterkeyhint="search" autocomplete="off" placeholder="Titel suchen" style="margin:0"></label>
+    <div id="mediaResults" class="rows" aria-live="polite"></div>
+    <div id="mediaDetails" style="display:contents"></div>
   </div>
 </div>
 
@@ -568,7 +638,8 @@
         ]}
       ],
       entries:{},
-      happiness:{}
+      happiness:{},
+      media:[]
     };
   }
 
@@ -580,6 +651,7 @@
       if(!currentUser || currentUser.id!==userId) return false;
       state = (data && data.data) ? data.data : seedState();
       if(!state.happiness) state.happiness={};
+      if(!state.media) state.media=[];
       loadedUserId = userId;
       if(!data){ await saveState(); }
       return true;
@@ -779,7 +851,7 @@
     showToast('Passwort geändert.');
   }
 
-  ['accountOverlay','habitOverlay'].forEach(id=>document.getElementById(id).addEventListener('click', e=>{ if(e.target.id===id) e.target.classList.remove('open'); }));
+  ['accountOverlay','habitOverlay','mediaOverlay'].forEach(id=>document.getElementById(id).addEventListener('click', e=>{ if(e.target.id===id) e.target.classList.remove('open'); }));
 
   /* ---------- toast ---------- */
   function showToast(msg, kind){
@@ -819,13 +891,14 @@
   /* ---------- tabs ---------- */
   function setTab(tab){ activeTab=tab; render(); window.scrollTo(0,0); }
   function render(){
-    ['heute','rueckblick','muster'].forEach(t=>{
+    ['heute','rueckblick','muster','medien'].forEach(t=>{
       document.getElementById('tab-'+t).classList.toggle('active', activeTab===t);
       document.getElementById('screen-'+t).style.display = activeTab===t ? '' : 'none';
     });
     if(activeTab==='heute') renderHeute();
     else if(activeTab==='rueckblick') renderRueckblick();
-    else renderMuster();
+    else if(activeTab==='muster') renderMuster();
+    else renderMedien();
   }
 
   /* ---------- Heute screen ---------- */
@@ -1037,6 +1110,7 @@
     renderTrend(dateStr, block);
     renderHabitRows(dateStr, block);
     renderHappinessWeek(dateStr, block);
+    renderMediaToday(dateStr);
     if(focusKey){
       const el=[...document.querySelectorAll('#screen-heute [data-key]')].find(e=>e.dataset.key===focusKey);
       if(el) el.focus({preventScroll:true});
@@ -1170,6 +1244,7 @@
     document.getElementById('rbScoreName').textContent='Score'+(name?': '+name:'');
     renderRueckblickChart(cur,prev,fmtHappy,name);
     renderRueckblickHabits(cur,prev);
+    renderRueckblickMedia();
   }
 
   function chartUnit(length){ return length<=31?'day':length<=400?'week':'month'; }
@@ -1637,11 +1712,209 @@
   }
 
   function resetAllData(){
-    state={habits:[],entries:{},happiness:{}};
+    state={habits:[],entries:{},happiness:{},media:[]};
     scheduleSave();
     closeAccountOverlay();
     render();
     showToast('Alle Daten gelöscht.');
+  }
+
+  /* ---------- Bücher, Filme, Serien ----------
+     state.media: [{id, type:'book'|'movie'|'tv', title, by, year, cover, ref, status:'want'|'running'|'done', start, end, rating}]
+     Medien geben keine Punkte und zählen nicht als Eintrag für den Tag. */
+  const MEDIA_TYPES={ book:['Buch','Bücher'], movie:['Film','Filme'], tv:['Serie','Serien'] };
+  let mediaFilter='all';
+  let mediaForm=null;   // {id|null, type, date, work, status, start, end, rating}
+  let mediaSearchTimer=null, mediaSearchNo=0;
+
+  function mediaCount(items){
+    return Object.entries(MEDIA_TYPES).map(([t,names])=>{ const n=items.filter(m=>m.type===t).length; return n?n+' '+names[n===1?0:1]:''; }).filter(Boolean).join(', ');
+  }
+  function mediaDay(d){ return parseDate(d).toLocaleDateString('de-DE',d.slice(0,4)===String(new Date().getFullYear())?{day:'numeric',month:'long'}:{day:'numeric',month:'short',year:'numeric'}); }
+  function coverHtml(m){
+    const src=/^https:\/\//.test(m.cover||'') ? '<img src="'+escapeHtml(m.cover)+'" alt="" loading="lazy" onerror="this.remove()">' : '';
+    return '<span class="cov '+m.type+'" aria-hidden="true">'+escapeHtml(m.title)+src+'</span>';
+  }
+  function mediaRow(m, line, date, canFinish){
+    const sub=MEDIA_TYPES[m.type][0]+(m.by?', '+m.by:'');
+    const end=canFinish ? '<button type="button" class="done" onclick="openMediaSheet(\''+m.id+'\',\''+date+'\',true)" aria-label="'+escapeHtml(m.title)+' beenden">Beendet</button>'
+      : m.status==='done' && m.rating ? '<b class="rate" style="--v:'+Number(m.rating)+'" aria-label="Bewertung '+Number(m.rating)+' von 10">'+Number(m.rating)+'</b>' : '';
+    return '<div class="mediarow"><button type="button" class="open" onclick="openMediaSheet(\''+m.id+'\',\''+date+'\')">'+coverHtml(m)+'<span class="grow">'+escapeHtml(m.title)+'<small>'+escapeHtml(sub)+'</small><small>'+line+'</small></span></button>'+end+'</div>';
+  }
+
+  /* Heute: was an diesem Tag lief und was an ihm beendet wurde */
+  function renderMediaToday(dateStr){
+    const running=state.media.filter(m=>m.status!=='want' && m.start && m.start<=dateStr && !(m.end && m.end<=dateStr));
+    const done=state.media.filter(m=>m.status==='done' && m.end===dateStr);
+    document.getElementById('mediaToday').innerHTML=running.map(m=>mediaRow(m,(m.start===dateStr?'An diesem Tag angefangen':'Läuft seit '+mediaDay(m.start)),dateStr,m.status==='running')).join('')
+      +done.map(m=>mediaRow(m,'An diesem Tag beendet',dateStr,false)).join('');
+  }
+
+  function renderRueckblickMedia(){
+    const range=periodRange(rb.period,rb.anchor), all=rb.period==='all';
+    const done=state.media.filter(m=>m.status==='done' && m.end && (all || (m.end>=range[0] && m.end<=range[1])));
+    const btn=document.getElementById('rbMedia');
+    btn.style.display=done.length?'':'none';
+    btn.innerHTML='<span>'+mediaCount(done)+' beendet</span><i class="ph ph-caret-right"></i>';
+  }
+
+  function renderMedien(){
+    document.querySelectorAll('#screen-medien [data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===mediaFilter));
+    const today=fmtDate(new Date());
+    const items=state.media.filter(m=>mediaFilter==='all'||m.type===mediaFilter);
+    const running=items.filter(m=>m.status==='running').sort((a,b)=>b.start.localeCompare(a.start));
+    const want=items.filter(m=>m.status==='want').reverse();
+    const done=items.filter(m=>m.status==='done').sort((a,b)=>b.end.localeCompare(a.end));
+    const grid=(list,line)=>'<div class="covgrid">'+list.map(m=>'<button type="button" onclick="openMediaSheet(\''+m.id+'\',\''+today+'\')" aria-label="'+escapeHtml(m.title)+' bearbeiten">'+coverHtml(m)+line(m)+'</button>').join('')+'</div>';
+    const panel=(title,right,body)=>'<section class="panel mediapanel"><div class="panelhead"><h2>'+title+'</h2>'+right+'</div>'+body+'</section>';
+    const years=[...new Set(done.map(m=>m.end.slice(0,4)))];
+    document.getElementById('mediaLists').innerHTML=
+      panel('Läuft','<button type="button" class="textbtn" onclick="openMediaSheet(null,\''+today+'\')">Hinzufügen</button>',
+        running.length?running.map(m=>mediaRow(m,'Seit '+mediaDay(m.start),today,true)).join(''):'<p class="emptytext">'+(items.length?'Gerade läuft nichts.':'Noch nichts eingetragen. Tippe auf „Hinzufügen“ und suche einen Titel.')+'</p>')
+      +(want.length?panel('Merkliste','<span class="avg">'+want.length+'</span>',grid(want,m=>MEDIA_TYPES[m.type][0])):'')
+      +years.map(y=>{ const list=done.filter(m=>m.end.startsWith(y)); return panel('Beendet '+y,'<span class="avg">'+mediaCount(list)+'</span>',grid(list,m=>(m.rating?'<b>'+Number(m.rating)+'</b>, ':'')+parseDate(m.end).toLocaleDateString('de-DE',{day:'numeric',month:'short'}))); }).join('');
+  }
+  document.getElementById('screen-medien').addEventListener('click', e=>{
+    const btn=e.target.closest('[data-filter]');
+    if(btn){ mediaFilter=btn.dataset.filter; renderMedien(); }
+  });
+
+  /* date: Tag, der für Start und Ende vorgeschlagen wird. finish: gleich auf „Beendet“ stellen */
+  function openMediaSheet(id, date, finish){
+    const m=id && state.media.find(x=>x.id===id);
+    const today=fmtDate(new Date());
+    if(date>today) date=today;
+    mediaForm=m ? {id, type:m.type, date, work:m, status:finish?'done':m.status, start:m.start||'', end:m.end||(finish?date:''), rating:m.rating||null}
+      : {id:null, type:mediaFilter==='all'||activeTab!=='medien'?'book':mediaFilter, date, work:null, status:activeTab==='medien'?'want':'running', start:'', end:'', rating:null};
+    document.getElementById('mediaFormTitle').textContent=m?m.title:'Hinzufügen';
+    document.getElementById('mediaTypes').style.display=m?'none':'';
+    document.getElementById('mediaSearchField').style.display=m?'none':'';
+    document.getElementById('mediaQuery').value='';
+    document.getElementById('mediaResults').style.display='none';
+    mediaSearchNo++; clearTimeout(mediaSearchTimer);
+    renderMediaTypes();
+    renderMediaDetails();
+    document.getElementById('mediaOverlay').classList.add('open');
+    if(!m) document.getElementById('mediaQuery').focus();
+  }
+  function closeMediaSheet(){ mediaSearchNo++; clearTimeout(mediaSearchTimer); document.getElementById('mediaOverlay').classList.remove('open'); }
+
+  function renderMediaTypes(){
+    document.querySelectorAll('#mediaTypes [data-type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===mediaForm.type));
+  }
+
+  /* ---------- Suche: Bücher direkt bei Open Library, Filme und Serien über die Supabase-Funktion ---------- */
+  async function searchBooks(query){
+    const params=new URLSearchParams({ q:query, lang:'de', limit:'8', fields:'key,title,author_name,first_publish_year,cover_i,editions,editions.title,editions.cover_i,editions.language' });
+    const res=await fetch('https://openlibrary.org/search.json?'+params);
+    if(!res.ok) throw new Error('Open Library: '+res.status);
+    return ((await res.json()).docs||[]).map(d=>{
+      // Der deutsche Titel steht nur in der deutschen Ausgabe.
+      const ed=d.editions && d.editions.docs && d.editions.docs[0];
+      const german=ed && (ed.language||[]).includes('ger') ? ed : null;
+      const cover=(german && german.cover_i) || d.cover_i;
+      return { ref:'ol:'+d.key, title:(german && german.title) || d.title, by:(d.author_name||[]).slice(0,2).join(', '), year:String(d.first_publish_year||''), cover:cover>0?'https://covers.openlibrary.org/b/id/'+cover+'-M.jpg':null };
+    });
+  }
+  async function searchScreen(type, query){
+    const { data, error }=await sb.functions.invoke('media-search',{ body:{ type, query } });
+    if(error) throw error;
+    if(data.error){ const e=new Error(data.error); e.code=data.error; throw e; }
+    return data.results;
+  }
+
+  function queueMediaSearch(delay){
+    clearTimeout(mediaSearchTimer);
+    const no=++mediaSearchNo, query=document.getElementById('mediaQuery').value.trim();
+    mediaForm.work=null;
+    renderMediaDetails();
+    if(query.length<2){ document.getElementById('mediaResults').style.display='none'; return; }
+    showMediaResults([], query, 'Suche läuft …');
+    mediaSearchTimer=setTimeout(async ()=>{
+      const type=mediaForm.type;
+      let results=[], note='';
+      try{
+        results=type==='book' ? await searchBooks(query) : await searchScreen(type, query);
+        if(!results.length) note='Nichts gefunden.';
+      }catch(e){
+        console.error('Suche fehlgeschlagen', e);
+        note=e.code==='no_key' ? 'Die Suche nach Filmen und Serien ist noch nicht eingerichtet.' : e.code==='bad_key' ? 'TMDB lehnt den hinterlegten Schlüssel ab.' : 'Die Suche ist gerade nicht erreichbar.';
+      }
+      if(no===mediaSearchNo) showMediaResults(results, query, note);
+    }, delay);
+  }
+
+  let mediaResults=[];
+  function showMediaResults(results, query, note){
+    const box=document.getElementById('mediaResults');
+    mediaResults=[...results, { ref:null, title:query, by:'', year:'', cover:null }];
+    box.style.display='';
+    box.innerHTML=(note?'<p class="hint">'+note+'</p>':'')+mediaResults.map((r,i)=>'<button type="button" class="row" data-result="'+i+'">'+
+      (r.ref ? coverHtml({...r,type:mediaForm.type})+'<span class="grow">'+escapeHtml(r.title)+'<small>'+escapeHtml([r.year,r.by].filter(Boolean).join(', '))+'</small></span>'
+             : '<i class="ph ph-pencil-simple"></i><span class="grow">„'+escapeHtml(query)+'“ ohne Suche eintragen</span>')+'</button>').join('');
+  }
+
+  function renderMediaDetails(){
+    const f=mediaForm, box=document.getElementById('mediaDetails');
+    if(!f.work){ box.innerHTML=''; return; }
+    const today=fmtDate(new Date());
+    const seg=[['want','Merken'],['running','Angefangen'],['done','Beendet']].map(([v,t])=>'<button type="button" data-status="'+v+'" aria-pressed="'+(f.status===v)+'">'+t+'</button>').join('');
+    const dateField=(key,label)=>'<label class="field">'+label+'<input type="date" data-date-field="'+key+'" max="'+today+'" value="'+escapeHtml(f[key])+'"></label>';
+    box.innerHTML='<div class="segmented wide" role="group" aria-label="Status">'+seg+'</div>'+
+      (f.status==='want'?'':'<div class="fieldrow">'+dateField('start',f.status==='done'?'Angefangen (freiwillig)':'Angefangen am')+(f.status==='done'?dateField('end','Beendet am'):'')+'</div>')+
+      (f.status==='done'?'<p class="sheetlabel">Bewertung (freiwillig)</p><div class="picker ten" role="group" aria-label="Bewertung">'+Array.from({length:10},(_,i)=>i+1).map(n=>'<button type="button" data-rating="'+n+'" aria-label="'+n+' von 10" aria-pressed="'+(f.rating===n)+'">'+n+'</button>').join('')+'</div>':'')+
+      '<p id="mediaError" class="autherror"></p>'+
+      '<div class="formactions">'+(f.id?'<button type="button" class="btn btn-danger" onclick="armConfirm(this,\'Wirklich löschen?\',deleteMedia)">Löschen</button>':'')+'<button type="button" class="btn btn-primary" onclick="saveMedia()" style="color:var(--on-accent)">Speichern</button></div>';
+  }
+
+  function setMediaStatus(status){
+    mediaForm.status=status;
+    if(status==='running' && !mediaForm.start) mediaForm.start=mediaForm.date;
+    if(status==='done' && !mediaForm.end) mediaForm.end=mediaForm.date;
+    renderMediaDetails();
+  }
+
+  document.getElementById('mediaQuery').addEventListener('input', ()=>queueMediaSearch(500));
+  document.getElementById('mediaQuery').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
+  document.getElementById('mediaOverlay').addEventListener('input', e=>{ if(e.target.dataset.dateField) mediaForm[e.target.dataset.dateField]=e.target.value; });
+  document.getElementById('mediaOverlay').addEventListener('click', e=>{
+    const btn=e.target.closest('button');
+    if(!btn) return;
+    if(btn.dataset.type){ mediaForm.type=btn.dataset.type; renderMediaTypes(); queueMediaSearch(0); }
+    else if(btn.dataset.result){
+      mediaSearchNo++; clearTimeout(mediaSearchTimer);
+      mediaForm.work=mediaResults[Number(btn.dataset.result)];
+      const w=mediaForm.work;
+      document.getElementById('mediaResults').innerHTML='<div class="row">'+coverHtml({...w,type:mediaForm.type})+'<span class="grow">'+escapeHtml(w.title)+'<small>'+escapeHtml([w.year,w.by].filter(Boolean).join(', '))+'</small></span><i class="ph ph-check-circle"></i></div>';
+      setMediaStatus(mediaForm.type==='movie' && mediaForm.status==='running' ? 'done' : mediaForm.status);
+    }
+    else if(btn.dataset.status) setMediaStatus(btn.dataset.status);
+    else if(btn.dataset.rating){ const n=Number(btn.dataset.rating); mediaForm.rating=mediaForm.rating===n?null:n; renderMediaDetails(); }
+  });
+
+  function saveMedia(){
+    const f=mediaForm, today=fmtDate(new Date());
+    document.getElementById('mediaError').classList.remove('show');
+    const start=f.status==='want'?null:f.start||null, end=f.status==='done'?f.end||null:null;
+    if(f.status==='running' && !start){ showFieldError('mediaError','Bitte gib an, wann du angefangen hast.'); return; }
+    if(f.status==='done' && !end){ showFieldError('mediaError','Bitte gib an, wann du fertig warst.'); return; }
+    if((start && start>today) || (end && end>today)){ showFieldError('mediaError','Das Datum darf nicht in der Zukunft liegen.'); return; }
+    if(start && end && start>end){ showFieldError('mediaError','Das Ende liegt vor dem Anfang.'); return; }
+    const values={ status:f.status, start, end, rating:f.status==='done'?f.rating:null };
+    const existing=f.id && state.media.find(m=>m.id===f.id);
+    if(existing) Object.assign(existing, values);
+    else state.media.push({ id:genId('m'), type:f.type, title:f.work.title, by:f.work.by, year:f.work.year, cover:f.work.cover, ref:f.work.ref, ...values });
+    scheduleSave();
+    closeMediaSheet();
+    render();
+    showToast('Gespeichert.');
+  }
+  function deleteMedia(){
+    state.media=state.media.filter(m=>m.id!==mediaForm.id);
+    scheduleSave();
+    closeMediaSheet();
+    render();
+    showToast('Gelöscht.');
   }
 
   /* ---------- export ---------- */
@@ -1666,6 +1939,14 @@
     });
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
     downloadFile('habit-tracker_'+fmtDate(new Date())+'.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
+    showToast('Tabelle exportiert.');
+  }
+  function exportMediaCSV(){
+    const status={ want:'Gemerkt', running:'Angefangen', done:'Beendet' };
+    const rows=[['Art','Titel','Von','Jahr','Status','Angefangen','Beendet','Bewertung'],
+      ...state.media.map(m=>[MEDIA_TYPES[m.type][0],m.title,m.by||'',m.year||'',status[m.status],m.start||'',m.end||'',m.rating||''])];
+    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+    downloadFile('habit-tracker_medien_'+fmtDate(new Date())+'.csv', '\ufeff'+csv, 'text/csv;charset=utf-8');
     showToast('Tabelle exportiert.');
   }
   function exportJSON(){
