@@ -7,6 +7,7 @@ on:
       - '.github/workflows/supabase-local-tests.yml'
       - 'tests/**'
       - 'src/**'
+      - 'supabase/m3a/**'
 
 permissions:
   contents: read
@@ -147,3 +148,10 @@ jobs:
           test "$(sql "select marker from m0_probe.sample where id=1")" = synthetic
           test "$(sql "select count(*) from m0_probe.sample")" = 1
           echo 'PASS: synthetic SQL migration, mutation and reset'
+
+          echo 'Run M3a candidate against isolated metadata-only baseline and synthetic users'
+          supabase migration new m3a_candidate > "$work/m3a-migration.log" 2>&1
+          m3a=(supabase/migrations/*_m3a_candidate.sql)
+          test "${#m3a[@]}" = 1
+          cp "$GITHUB_WORKSPACE/supabase/m3a/save_app_state_v2.sql" "${m3a[0]}"
+          node "$GITHUB_WORKSPACE/tests/db/m3a-integration.mjs" "$work/status.json" "$PWD/${m3a[0]}"
