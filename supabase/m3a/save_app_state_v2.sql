@@ -37,10 +37,18 @@ grant select (user_id, data, updated_at, server_revision) on public.app_state to
 
 -- A dedicated least-privilege invoker of table RLS, never postgres/service_role.
 create role app_state_writer_v2 nologin noinherit nosuperuser nocreatedb nocreaterole nobypassrls;
+-- PG17 CREATEROLE is not superuser: temporarily allow the migration owner SET ROLE.
+grant app_state_writer_v2 to current_user with set true, inherit false;
 create schema app_state_internal;
 revoke all on schema app_state_internal from public, anon, authenticated, service_role;
-grant usage on schema public, auth, app_state_internal to app_state_writer_v2;
-grant execute on function auth.uid() to app_state_writer_v2;
+grant usage on schema public, app_state_internal to app_state_writer_v2;
+-- auth.uid() is already referenced by the owner policy. Its schema is owned by
+-- Supabase Auth, so do not depend on the migration role being able to grant USAGE.
+do $$ begin
+  if not has_function_privilege('app_state_writer_v2','auth.uid()','EXECUTE') then
+    raise exception 'M3A_AUTH_UID_EXECUTE_REQUIRED';
+  end if;
+end $$;
 grant select, insert, update on public.app_state to app_state_writer_v2;
 -- Existing policy allows only auth.uid() = user_id, also for the dedicated role.
 grant create on schema app_state_internal to app_state_writer_v2;
@@ -212,7 +220,10 @@ create function app_state_internal.save_v2(p_expected_revision bigint, p_request
 returns jsonb language plpgsql volatile security definer set search_path = ''
 as $$
 declare
-  actor uuid := auth.uid();
+  -- Same verified request subject as auth.uid(); the existing RLS policy independently
+  -- enforces auth.uid() = user_id. No caller-supplied owner or user_metadata.
+  actor uuid := coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),
+    nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid;
   oldrow public.app_state%rowtype;
   next_revision bigint;
   proposed jsonb;
@@ -280,11 +291,12 @@ begin
   end if;
   return jsonb_build_object('status','saved','revision',next_revision);
 end $$;
-alter function app_state_internal.save_v2(bigint,uuid,jsonb) owner to app_state_writer_v2;
-revoke create on schema app_state_internal from app_state_writer_v2;
 revoke all on function app_state_internal.save_v2(bigint,uuid,jsonb) from public, anon, authenticated, service_role;
 grant usage on schema app_state_internal to authenticated;
 grant execute on function app_state_internal.save_v2(bigint,uuid,jsonb) to authenticated;
+alter function app_state_internal.save_v2(bigint,uuid,jsonb) owner to app_state_writer_v2;
+revoke create on schema app_state_internal from app_state_writer_v2;
+revoke set option for app_state_writer_v2 from current_user;
 
 -- Public RPC wrapper is SECURITY INVOKER; private schema is not exposed by Data API.
 create function public.save_app_state_v2(p_expected_revision bigint, p_request_id uuid, p_state jsonb)
