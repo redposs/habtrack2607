@@ -1,0 +1,149 @@
+name: Isolated Supabase bootstrap
+
+on:
+  push:
+    branches: [feat/state-v2-foundation]
+    paths:
+      - '.github/workflows/supabase-local-tests.yml'
+      - 'tests/**'
+      - 'src/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: isolated-supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/state-v2-foundation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Offline regression suite
+        run: node --test tests/state/*.test.mjs tests/kpi/*.test.mjs
+      - name: Verify Docker and install pinned CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker info --format '{{.ServerVersion}}'
+          df -h "$RUNNER_TEMP"
+          bin_dir="$(mktemp -d "$RUNNER_TEMP/supabase-cli.XXXXXX")"
+          archive="$bin_dir/supabase.tar.gz"
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+            https://github.com/supabase/cli/releases/download/v3.0.0/supabase_3.0.0_linux_amd64.tar.gz \
+            --output "$archive"
+          echo "eeb61edcd59a4735fcb5e58596574f25d03d420efca779f43ddb307e1cc5c754  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$bin_dir" supabase
+          test "$("$bin_dir/supabase" --version)" = 3.0.0
+          echo "$bin_dir" >> "$GITHUB_PATH"
+      - name: Start disposable stack, validate services and reset
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never run the CLI in the checkout (which contains application SQL/functions).
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID SUPABASE_SERVICES_HOSTNAME DATABASE_URL PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+          export DOCKER_HOST=unix:///var/run/docker.sock
+          work="$(mktemp -d "$RUNNER_TEMP/ht-m0.XXXXXX")"
+          export HOME="$work/home"
+          mkdir -p "$HOME" "$work/project"
+          cd "$work/project"
+          started=false
+          cleanup() {
+            result=$?
+            trap - EXIT
+            if [ "$result" -ne 0 ]; then
+              docker ps -a --format '{{.Names}} {{.Status}}' || true
+            fi
+            if [ "$started" = true ]; then
+              if ! supabase stop --no-backup > "$work/stop.log" 2>&1; then
+                echo "::error::Local stack cleanup failed"
+                result=1
+              elif docker inspect supabase_db_ht-m0-ci >/dev/null 2>&1; then
+                echo "::error::Disposable DB container remains after stop"
+                result=1
+              else
+                echo "PASS: local stack stopped; DB container removed"
+              fi
+            fi
+            rm -rf "$work"
+            exit "$result"
+          }
+          trap cleanup EXIT
+
+          echo 'Initialize fresh local project (no repository migrations)'
+          supabase init > "$work/init.log" 2>&1
+          python3 - <<'PY'
+          import pathlib, re, tomllib
+          p = pathlib.Path("supabase/config.toml")
+          s = p.read_text()
+          s, n = re.subn(r'^project_id\s*=.*$', 'project_id = "ht-m0-ci"', s, flags=re.M)
+          assert n == 1
+          s, n = re.subn(r'^major_version\s*=.*$', 'major_version = 17', s, flags=re.M)
+          assert n == 1
+          p.write_text(s)
+          c = tomllib.loads(s)
+          assert c["project_id"] == "ht-m0-ci"
+          assert c["db"]["major_version"] == 17 and c["db"]["port"] == 54322
+          assert c["api"]["port"] == 54321
+          assert c["db"]["seed"]["enabled"] and "./seed.sql" in c["db"]["seed"]["sql_paths"]
+          PY
+          test ! -e supabase/.temp/project-ref
+          supabase migration new m0_probe > "$work/migration.log" 2>&1
+          shopt -s nullglob
+          migrations=(supabase/migrations/*_m0_probe.sql)
+          test "${#migrations[@]}" = 1
+          cat > "${migrations[0]}" <<'SQL'
+          create schema m0_probe;
+          revoke all on schema m0_probe from public, anon, authenticated;
+          create table m0_probe.sample (id integer primary key, marker text not null);
+          alter table m0_probe.sample enable row level security;
+          SQL
+          echo "insert into m0_probe.sample values (1, 'synthetic');" > supabase/seed.sql
+
+          # Keep CLI output private: even local throwaway credentials need not appear in logs.
+          echo 'Start Docker stack and check local readiness'
+          started=true
+          supabase start > "$work/start.log" 2>&1
+          supabase status -o json > "$work/status.json" 2> "$work/status.log"
+          python3 - "$work/status.json" <<'PY'
+          import json, sys, urllib.parse, urllib.request
+          status = json.load(open(sys.argv[1]))
+          api = urllib.parse.urlsplit(status["API_URL"])
+          db = urllib.parse.urlsplit(status["DB_URL"])
+          assert api.scheme == "http" and api.hostname in ("127.0.0.1", "localhost") and api.port == 54321
+          assert not api.username and not api.password and not api.path.strip("/") and not api.query and not api.fragment
+          assert db.scheme in ("postgres", "postgresql") and db.hostname in ("127.0.0.1", "localhost") and db.port == 54322
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+          for path in ("/auth/v1/health", "/rest/v1/"):
+              key = status["ANON_KEY"]
+              req = urllib.request.Request("http://127.0.0.1:54321" + path, headers={"apikey": key, "Authorization": "Bearer " + key})
+              with opener.open(req, timeout=15) as response:
+                  assert response.status == 200
+          print("PASS: loopback targets, Auth and REST HTTP readiness")
+          PY
+          # Direct SQL only in the specifically named disposable Docker container.
+          test "$(docker inspect --format '{{.State.Running}}' supabase_db_ht-m0-ci)" = true
+          test "$(docker inspect --format '{{.State.Running}}' supabase_storage_ht-m0-ci)" = true
+          sql() { docker exec supabase_db_ht-m0-ci psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -Atqc "$1"; }
+          test "$(sql "select current_setting('server_version_num')::integer / 10000")" = 17
+          echo 'PASS: PostgreSQL major version 17; Storage container running'
+          test "$(sql "select marker from m0_probe.sample where id=1")" = synthetic
+          sql "update m0_probe.sample set marker='changed' where id=1"
+          test "$(sql "select marker from m0_probe.sample where id=1")" = changed
+          echo 'Reset explicitly local database and verify migration + seed'
+          test ! -e supabase/.temp/project-ref
+          supabase db reset --local > "$work/reset.log" 2>&1
+          test "$(sql "select marker from m0_probe.sample where id=1")" = synthetic
+          test "$(sql "select count(*) from m0_probe.sample")" = 1
+          echo 'PASS: synthetic SQL migration, mutation and reset'
