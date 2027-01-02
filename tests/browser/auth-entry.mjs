@@ -27,6 +27,7 @@ const server=createServer((req,res)=>{
   if(req.method!=='GET'){res.writeHead(405).end();return;}
   if(pathname==='/'||pathname==='/index.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}).end(html);return;}
   if(pathname==='/assets/vendor/supabase-2.121.0.js'){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(sdk);return;}
+  if(['/assets/app.js','/assets/dom-safety.js'].includes(pathname)){res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(readFileSync(new URL('.'+pathname,root)));return;}
   res.writeHead(404).end();
 });
 const email='m3b-'+randomUUID()+'@example.com', password='Synthetic-test-only!123', changed='Synthetic-reset-only!456';

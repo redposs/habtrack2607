@@ -40,6 +40,7 @@ jobs:
           npm ci --ignore-scripts --no-fund
           npm audit --audit-level=high
           node tests/browser/sdk-integrity.mjs
+          node tests/browser/dom-static.mjs
           npx --no-install playwright install --with-deps chromium
       - name: Verify Docker and install pinned CLI
         shell: bash
@@ -186,3 +187,6 @@ jobs:
 
           echo 'Run isolated Auth browser and direct signup-off tests'
           node "$GITHUB_WORKSPACE/tests/browser/auth-entry.mjs" "$work/status.json"
+
+          echo 'Run DOM security browser regression with synthetic transport only'
+          node "$GITHUB_WORKSPACE/tests/browser/dom-hardening.mjs"

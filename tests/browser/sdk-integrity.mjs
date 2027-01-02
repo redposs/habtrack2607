@@ -14,5 +14,5 @@ assert.ok(file('assets/vendor/supabase-'+version+'.LICENSE').equals(file('node_m
 const digest='sha384-'+createHash('sha384').update(bytes).digest('base64');
 const html=file('index.html').toString('utf8');
 assert.ok(html.includes('src="./'+asset+'" integrity="'+digest+'" crossorigin="anonymous"'));
-assert.ok(!/handleSignUp|\.auth\.signUp|redirectTo:\s*window\.location/.test(html));
+assert.ok(!/handleSignUp|\.auth\.signUp|redirectTo:\s*window\.location/.test(html+'\n'+file('assets/app.js').toString('utf8')+'\n'+file('assets/dom-safety.js').toString('utf8')));
 console.log('PASS M3b.1: exact SDK lock, artifact/license parity, SRI and removed signup handler');
