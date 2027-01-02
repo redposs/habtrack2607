@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./assets/vendor/supabase-2.121.0.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <style>
   :root{
     /* --- Farben --- */
@@ -344,13 +344,12 @@
   <div class="authcard">
     <div class="wordmark">Habit Score</div>
 
-    <!-- Login/Registrieren -->
+    <!-- Login -->
     <div id="authFormLogin">
       <label class="field">E-Mail<input id="authEmail" type="email" placeholder="du@beispiel.de" autocomplete="username"></label>
       <label class="field">Passwort<input id="authPassword" type="password" placeholder="Passwort" autocomplete="current-password"></label>
       <p id="authError" class="autherror"></p>
       <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="handleSignIn()">Anmelden</button>
-      <button class="btn btn-soft btn-block" style="margin-top:8px" onclick="handleSignUp()">Neues Konto erstellen</button>
       <button class="btn btn-soft btn-block" style="margin-top:8px" onclick="showForgotForm()">Passwort vergessen?</button>
     </div>
 
@@ -371,7 +370,7 @@
       <button class="btn btn-primary btn-block" style="margin-top:16px" onclick="handleUpdatePassword()">Passwort speichern</button>
     </div>
 
-    <!-- Bestätigungs-Meldung (z.B. nach Registrierung oder Reset-Mail-Versand) -->
+    <!-- Bestätigungs-Meldung nach Reset-Mail-Versand -->
     <div id="authMessageScreen" style="display:none">
       <p id="authMessageText" class="hint" style="margin-top:0"></p>
       <button class="btn btn-soft btn-block" style="margin-top:12px" onclick="showLoginForm()">Zur&uuml;ck zum Login</button>
@@ -631,9 +630,35 @@
 <div id="toast" class="toast"><i class="ph ph-check-circle"></i><span id="toastMsg"></span></div>
 
 <script>
-  const SUPABASE_URL = 'https://qykwaqnzayfisplyxctq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_5k1ZIjkP2uTQBlGEtqNGZA_cWqYk8St';
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Fixed origins and reset destinations: no query/hash-driven configuration.
+  // Local test setup is injected by the browser runner, never by a URL parameter.
+  function resolveAuthConfig(){
+    const {origin, pathname} = window.location;
+    if(origin==='https://redposs.github.io' && ['/habtrack2607/','/habtrack2607/index.html'].includes(pathname)){
+      return {url:'https://qykwaqnzayfisplyxctq.supabase.co',key:'sb_publishable_5k1ZIjkP2uTQBlGEtqNGZA_cWqYk8St',resetUrl:'https://redposs.github.io/habtrack2607/'};
+    }
+    if(origin==='http://127.0.0.1:4173' && ['/','/index.html'].includes(pathname)){
+      const cfg=window.__HT_TEST_CONFIG__;
+      if(cfg && cfg.url==='http://127.0.0.1:54321' && typeof cfg.key==='string' &&
+        /^(?:eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sb_publishable_[A-Za-z0-9_-]+)$/.test(cfg.key)){
+        return {url:cfg.url,key:cfg.key,resetUrl:'http://127.0.0.1:4173/'};
+      }
+    }
+    return null;
+  }
+  const authConfig=resolveAuthConfig();
+  if(!authConfig || typeof window.supabase?.createClient!=='function'){
+    const authError=document.getElementById('authError');
+    authError.textContent='Anmeldung nicht verfügbar. Bitte prüfe die App-Adresse und lade die Seite erneut.';
+    authError.classList.add('show');
+    document.querySelectorAll('#authScreen input, #authScreen button').forEach(el=>{el.disabled=true;});
+    throw new Error('AUTH_BOOTSTRAP_UNAVAILABLE');
+  }
+  const SUPABASE_URL=authConfig.url;
+  const SUPABASE_KEY=authConfig.key;
+  const AUTH_RESET_URL=authConfig.resetUrl;
+  const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  let passwordRecoveryPending = new URLSearchParams(window.location.hash.slice(1)).get('type')==='recovery';
   let currentUser = null;
   let loadedUserId = null; // Nutzer, dessen Daten erfolgreich geladen wurden. Ohne Laden wird nie gespeichert.
 
@@ -785,26 +810,16 @@
     const email=document.getElementById('authEmail').value.trim();
     const password=document.getElementById('authPassword').value;
     if(!email||!password){ showFieldError('authError','Bitte E-Mail und Passwort eingeben.'); return; }
+    passwordRecoveryPending=false;
     const { error } = await sb.auth.signInWithPassword({ email, password });
     if(error) showFieldError('authError', error.message);
-  }
-
-  async function handleSignUp(){
-    document.getElementById('authError').classList.remove('show');
-    const email=document.getElementById('authEmail').value.trim();
-    const password=document.getElementById('authPassword').value;
-    if(!email||!password){ showFieldError('authError','Bitte E-Mail und Passwort eingeben.'); return; }
-    if(password.length<8){ showFieldError('authError','Passwort muss mindestens 8 Zeichen haben.'); return; }
-    const { error } = await sb.auth.signUp({ email, password });
-    if(error){ showFieldError('authError', error.message); return; }
-    showAuthMessage('Eine Bestätigungs-E-Mail wurde an '+email+' verschickt. Bitte öffne den Link darin und melde dich danach an.');
   }
 
   async function handleForgotPassword(){
     document.getElementById('forgotError').classList.remove('show');
     const email=document.getElementById('forgotEmail').value.trim();
     if(!email){ showFieldError('forgotError','Bitte E-Mail eingeben.'); return; }
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.href });
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: AUTH_RESET_URL });
     if(error){ showFieldError('forgotError', error.message); return; }
     showAuthMessage('Ein Link zum Zurücksetzen des Passworts wurde an '+email+' verschickt.');
   }
@@ -816,10 +831,12 @@
     const { error } = await sb.auth.updateUser({ password });
     if(error){ showFieldError('recoveryError', error.message); return; }
     showToast('Passwort geändert.');
+    passwordRecoveryPending=false;
     showApp();
   }
 
   function handleLogout(){
+    passwordRecoveryPending=false;
     closeAccountOverlay();
     sb.auth.signOut();
   }
@@ -835,6 +852,7 @@
   function hideLoadScreen(){ document.getElementById('loadScreen').classList.add('hidden'); }
 
   async function showApp(){
+    if(passwordRecoveryPending) return;
     const userId = currentUser.id;
     document.getElementById('authScreen').classList.add('hidden');
     if(loadedUserId!==userId){
@@ -868,6 +886,7 @@
 
   sb.auth.onAuthStateChange((event, session)=>{
     if(event === 'PASSWORD_RECOVERY'){
+      passwordRecoveryPending=true;
       currentUser = session.user;
       hideLoadScreen();
       document.getElementById('authScreen').classList.remove('hidden');
@@ -880,6 +899,7 @@
       showApp();
     } else {
       currentUser=null;
+      passwordRecoveryPending=false;
       showAuthScreen();
     }
   });
@@ -3042,3 +3062,4 @@
 </script>
 </body>
 </html>
+

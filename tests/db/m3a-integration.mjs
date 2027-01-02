@@ -22,8 +22,14 @@ const request=async(path,{token=key,method='GET',body,prefer}={})=>{
   return {status:response.status,data};
 };
 const signup=async()=>{
-  const r=await request('/auth/v1/signup',{method:'POST',body:{email:'m3a-'+randomUUID()+'@example.com',password:'Synthetic-test-only!123'}});
-  assert.equal(r.status,200,'synthetic signup');assert.ok(r.data?.access_token);
+  const email='m3a-'+randomUUID()+'@example.com', password='Synthetic-test-only!123';
+  const adminKey=status.SERVICE_ROLE_KEY;assert.ok(adminKey,'local admin key required');
+  const provision=await fetch(base+'/auth/v1/admin/users',{method:'POST',redirect:'error',
+    headers:{apikey:adminKey,Authorization:'Bearer '+adminKey,'Content-Type':'application/json'},
+    body:JSON.stringify({email,password,email_confirm:true}),signal:AbortSignal.timeout(20000)});
+  assert.ok([200,201].includes(provision.status),'local admin user provisioning');
+  const r=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  assert.equal(r.status,200,'synthetic login');assert.ok(r.data?.access_token);
   const uid=r.data.user.id;assert.match(uid,/^[0-9a-f-]{36}$/i);
   return {uid,token:r.data.access_token};
 };

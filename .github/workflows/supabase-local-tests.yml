@@ -8,6 +8,11 @@ on:
       - 'tests/**'
       - 'src/**'
       - 'supabase/m3a/**'
+      - 'index.html'
+      - 'assets/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.gitignore'
 
 permissions:
   contents: read
@@ -30,6 +35,12 @@ jobs:
           node-version: '24'
       - name: Offline regression suite
         run: node --test tests/state/*.test.mjs tests/kpi/*.test.mjs
+      - name: Install locked browser test tools and verify SDK
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit --audit-level=high
+          node tests/browser/sdk-integrity.mjs
+          npx --no-install playwright install --with-deps chromium
       - name: Verify Docker and install pinned CLI
         shell: bash
         run: |
@@ -53,6 +64,7 @@ jobs:
           unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID SUPABASE_SERVICES_HOSTNAME DATABASE_URL PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
           export DOCKER_HOST=unix:///var/run/docker.sock
           work="$(mktemp -d "$RUNNER_TEMP/ht-m0.XXXXXX")"
+          export PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright"
           export HOME="$work/home"
           mkdir -p "$HOME" "$work/project"
           cd "$work/project"
@@ -89,8 +101,17 @@ jobs:
           assert n == 1
           s, n = re.subn(r'^major_version\s*=.*$', 'major_version = 17', s, flags=re.M)
           assert n == 1
+          # Disable both global and email signup. Test accounts are admin-provisioned locally.
+          s, n = re.subn(r'^site_url\s*=.*$', 'site_url = "http://127.0.0.1:4173/"', s, flags=re.M)
+          assert n == 1
+          s, n = re.subn(r'^additional_redirect_urls\s*=.*$', 'additional_redirect_urls = ["http://127.0.0.1:4173/"]', s, flags=re.M)
+          assert n == 1
+          s, n = re.subn(r'^enable_signup\s*=\s*true\s*$', 'enable_signup = false', s, flags=re.M)
+          assert n >= 2
           p.write_text(s)
           c = tomllib.loads(s)
+          assert c["auth"]["enable_signup"] is False and c["auth"]["email"]["enable_signup"] is False
+          assert c["auth"]["site_url"] == "http://127.0.0.1:4173/" and c["auth"]["additional_redirect_urls"] == ["http://127.0.0.1:4173/"]
           assert c["project_id"] == "ht-m0-ci"
           assert c["db"]["major_version"] == 17 and c["db"]["port"] == 54322
           assert c["api"]["port"] == 54321
@@ -155,3 +176,6 @@ jobs:
           test "${#m3a[@]}" = 1
           cp "$GITHUB_WORKSPACE/supabase/m3a/save_app_state_v2.sql" "${m3a[0]}"
           node "$GITHUB_WORKSPACE/tests/db/m3a-integration.mjs" "$work/status.json" "$PWD/${m3a[0]}"
+
+          echo 'Run isolated Auth browser and direct signup-off tests'
+          node "$GITHUB_WORKSPACE/tests/browser/auth-entry.mjs" "$work/status.json"

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const file=(path)=>readFileSync(new URL('../../'+path,import.meta.url));
+const pkg=JSON.parse(file('package.json')),lock=JSON.parse(file('package-lock.json'));
+const version='2.121.0';
+assert.equal(pkg.dependencies['@supabase/supabase-js'],version);
+assert.equal(lock.packages['node_modules/@supabase/supabase-js'].version,version);
+assert.match(lock.packages['node_modules/@supabase/supabase-js'].integrity,/^sha512-/);
+const asset='assets/vendor/supabase-'+version+'.js';
+const bytes=file(asset),npmBytes=file('node_modules/@supabase/supabase-js/dist/umd/supabase.js');
+assert.ok(bytes.equals(npmBytes),'vendored SDK differs from locked npm artifact');
+assert.ok(file('assets/vendor/supabase-'+version+'.LICENSE').equals(file('node_modules/@supabase/supabase-js/LICENSE')));
+const digest='sha384-'+createHash('sha384').update(bytes).digest('base64');
+const html=file('index.html').toString('utf8');
+assert.ok(html.includes('src="./'+asset+'" integrity="'+digest+'" crossorigin="anonymous"'));
+assert.ok(!/handleSignUp|\.auth\.signUp|redirectTo:\s*window\.location/.test(html));
+console.log('PASS M3b.1: exact SDK lock, artifact/license parity, SRI and removed signup handler');
