@@ -106,8 +106,15 @@ jobs:
           assert n == 1
           s, n = re.subn(r'^additional_redirect_urls\s*=.*$', 'additional_redirect_urls = ["http://127.0.0.1:4173/"]', s, flags=re.M)
           assert n == 1
-          s, n = re.subn(r'^enable_signup\s*=\s*true\s*$', 'enable_signup = false', s, flags=re.M)
-          assert n >= 2
+          # The CLI template may omit or pre-disable one switch; set both named sections explicitly.
+          for section in ("auth", "auth.email"):
+              pattern = r"(?ms)(^\[" + re.escape(section) + r"\][ \t]*\n)(.*?)(?=^\[|\Z)"
+              def disable_signup(match):
+                  body, count = re.subn(r"(?m)^enable_signup[ \t]*=.*$", "enable_signup = false", match[2])
+                  assert count <= 1
+                  return match[1] + ("enable_signup = false\n" if count == 0 else "") + body
+              s, n = re.subn(pattern, disable_signup, s)
+              assert n == 1, section
           p.write_text(s)
           c = tomllib.loads(s)
           assert c["auth"]["enable_signup"] is False and c["auth"]["email"]["enable_signup"] is False
